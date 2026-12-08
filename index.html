@@ -1,0 +1,4896 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sala de Chat y Cine</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #121212;
+      color: #ffffff;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ================= NOTIFICACIÓN SUPERIOR DE CHAT PRIVADO ================= */
+    .top-private-toast {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translate(-50%, -140%);
+      width: calc(100% - 24px);
+      max-width: 420px;
+      background: linear-gradient(135deg, rgba(32, 16, 44, 0.98), rgba(20, 24, 38, 0.98));
+      border: 1.5px solid #ff4081;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 450;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .top-private-toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .top-private-toast-body {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .top-private-toast-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff4081, #ab47bc);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 14px;
+      color: #fff;
+    }
+
+    .top-private-toast-texts {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .top-private-toast-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffd573;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-private-toast-msg {
+      font-size: 12px;
+      color: #f3e5f5;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-private-toast-close {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #fff;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+
+    /* ================= CARTELITO "¿ACEPTAS CP?" CON X ================= */
+    .cp-accept-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(90deg, rgba(136, 14, 79, 0.92), rgba(74, 20, 140, 0.92));
+      border: 1.5px solid #ff80ab;
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .cp-accept-banner.show {
+      display: flex;
+    }
+
+    .cp-accept-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .cp-accept-btn {
+      background: linear-gradient(135deg, #2ce68a, #00bfa5);
+      color: #072214;
+      border: none;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .cp-accept-close-x {
+      background: rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    /* ================= PANTALLA DE INICIO (LOGIN ESTILO IMAGEN) ================= */
+    .login-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: linear-gradient(180deg, #5d9cec 0%, #4a89dc 55%, #3b7dd8 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 46px 28px 34px;
+      overflow-y: auto;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .login-screen.hidden {
+      opacity: 0;
+      transform: scale(0.98);
+      pointer-events: none;
+    }
+
+    .login-top-group {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .login-avatar-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .login-avatar-circle {
+      width: 128px;
+      height: 128px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 8px 22px rgba(18, 52, 105, 0.28);
+      flex-shrink: 0;
+    }
+
+    .login-avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .login-camera-svg {
+      width: 54px;
+      height: 54px;
+      fill: none;
+      stroke: #4d90e8;
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .login-photo-hint {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      opacity: 0.92;
+      cursor: pointer;
+    }
+
+    .login-field-group {
+      width: 100%;
+      margin-bottom: 18px;
+    }
+
+    .login-field-label {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 8px;
+      padding-left: 2px;
+    }
+
+    .login-input-pill {
+      width: 100%;
+      height: 52px;
+      background-color: rgba(255, 255, 255, 0.36);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 16px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .login-input-pill i {
+      color: #ffffff;
+      font-size: 18px;
+      opacity: 0.92;
+      flex-shrink: 0;
+    }
+
+    .login-input-pill input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 500;
+    }
+
+    .login-input-pill input::placeholder {
+      color: rgba(255, 255, 255, 0.78);
+      font-weight: 400;
+    }
+
+    .login-submit-btn {
+      width: 100%;
+      height: 50px;
+      margin-top: 12px;
+      border-radius: 999px;
+      border: none;
+      background-color: #ffffff;
+      color: #4a89dc;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(18, 52, 105, 0.22);
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+
+    .login-submit-btn:active {
+      transform: scale(0.97);
+    }
+
+    .login-status-msg {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #ffffff;
+      min-height: 16px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* ================= SALA DE CHAT Y CINE ================= */
+    .room-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(135, 18, 18, 0.45), transparent 70%),
+        linear-gradient(180deg, #540909 0%, #6b0d0d 50%, #4d0707 100%);
+      overflow: hidden;
+      position: relative;
+      transition: background 0.4s ease;
+    }
+
+    .top-bar {
+      height: 50px;
+      background-color: #161819;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      z-index: 10;
+    }
+
+    .top-left-avatars-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 65%;
+      overflow-x: auto;
+      padding: 4px 0;
+    }
+    .top-left-avatars-strip::-webkit-scrollbar { display: none; }
+
+    .top-mini-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid #ffd573;
+      background: linear-gradient(180deg, #3c536e 0%, #243548 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+    .top-mini-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .top-mini-avatar i { font-size: 15px; color: #ffffff; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    .icon-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background-color: #222526;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 13px;
+    }
+
+    .icon-circle.users-btn {
+      background-color: #143628;
+      border: 1px solid #1e5940;
+      color: #2ce68a;
+    }
+
+    .badge-count {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      background-color: #2ce68a;
+      color: #082416;
+      font-size: 9px;
+      font-weight: 800;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: 40px;
+      right: 0;
+      background-color: #16181b;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      width: 255px;
+      display: none;
+      flex-direction: column;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.8);
+      z-index: 100;
+      overflow: hidden;
+    }
+
+    .dropdown-menu.show { display: flex; }
+
+    .dropdown-item {
+      padding: 12px 16px;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      transition: background 0.15s;
+    }
+    .dropdown-item:active { background: rgba(255, 255, 255, 0.08); }
+
+    .video-wrapper { padding: 12px 14px 8px; }
+
+    .video-screen {
+      width: 100%;
+      height: 195px;
+      background-color: #240404;
+      border-radius: 10px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .video-screen iframe,
+    .video-screen video,
+    #ytApiContainer {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: none;
+      background: #000;
+    }
+    #ytApiContainer iframe {
+      display: block !important;
+      width: 100%;
+      height: 100%;
+    }
+    .projector-icon { font-size: 46px; color: #635353; opacity: 0.85; }
+
+    .video-live-controls {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-4px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .video-live-controls.revealed {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .video-mini-pill {
+      background: rgba(15, 18, 22, 0.82);
+      backdrop-filter: blur(6px);
+      color: #ffffff;
+      border: 1px solid rgba(255, 213, 115, 0.5);
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.65);
+    }
+    .video-mini-pill.close-vid {
+      background: rgba(183, 28, 28, 0.88);
+      border-color: rgba(255, 138, 128, 0.55);
+      padding: 4px 8px;
+    }
+
+    .video-tap-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      display: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    .video-tap-overlay.active {
+      display: block;
+    }
+
+    .social-fallback-card {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 100%;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, #1b2232, #2b1224);
+      text-align: center;
+      z-index: 12;
+    }
+    .social-fallback-card.show { display: flex; }
+    .social-fallback-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffd573;
+    }
+    .social-fallback-sub {
+      font-size: 11px;
+      color: #cfd8dc;
+      max-width: 90%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .social-fallback-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .social-open-btn {
+      background: linear-gradient(135deg, #29b6f6, #0288d1);
+      color: #fff;
+      text-decoration: none;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .social-change-btn {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border: none;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 16px;
+      cursor: pointer;
+    }
+
+    .yt-search-pill {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background-color: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      border-radius: 16px;
+      padding: 4px 12px 4px 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      z-index: 5;
+    }
+
+    .yt-search-circle {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background-color: #29b6f6;
+      color: #0b1921;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+    }
+
+    .yt-search-pill span { font-size: 11px; color: #f2eded; font-weight: 600; }
+
+    /* ================= REPRODUCTOR MP3 FLOTANTE Y ARRASTRABLE ================= */
+    .floating-mp3-player {
+      position: absolute;
+      top: 115px;
+      left: 14px;
+      width: 280px;
+      background: linear-gradient(135deg, rgba(24, 18, 20, 0.98), rgba(12, 10, 13, 0.98));
+      backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255, 213, 115, 0.5);
+      border-radius: 14px;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.85);
+      z-index: 40;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+    .floating-mp3-player:active { cursor: grabbing; }
+
+    .floating-mp3-player.minimized {
+      width: 44px !important;
+      height: 44px !important;
+      border-radius: 50% !important;
+      border: 2px solid #ffd573;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px rgba(255, 213, 115, 0.8);
+      animation: pulseGlow 1.5s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      0% { box-shadow: 0 0 10px rgba(255, 213, 115, 0.5); transform: scale(1); }
+      100% { box-shadow: 0 0 25px rgba(255, 213, 115, 1); transform: scale(1.05); }
+    }
+
+    .floating-mp3-player.minimized .mp3-pro-body,
+    .floating-mp3-player.minimized .mp3-drag-header span { display: none; }
+
+    .floating-mp3-player.minimized .mp3-drag-header {
+      width: 100%;
+      height: 100%;
+      justify-content: center;
+      background: linear-gradient(135deg, #ff4081, #d500f9);
+      padding: 0;
+      border-radius: 50%;
+    }
+
+    .floating-mp3-player.minimized .mp3-drag-header::after {
+      content: "\f001";
+      font-family: "Font Awesome 6 Free";
+      font-weight: 900;
+      font-size: 18px;
+      color: #fff;
+    }
+
+    .mp3-drag-header {
+      background: linear-gradient(90deg, #6b0d0d, #9e2828);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #ffd573;
+    }
+
+    .mp3-pro-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mp3-track-info-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .mp3-disc-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ffd573, #ff8f00);
+      color: #121212;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+      animation: spinDisc 6s linear infinite;
+    }
+
+    @keyframes spinDisc {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .mp3-track-details { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .mp3-track-title-full { font-size: 12px; font-weight: 700; color: #ffd573; word-break: break-word; }
+    .mp3-status-dj { font-size: 10px; color: #2ce68a; margin-top: 1px; }
+
+    .mp3-controls-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+    .mp3-main-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #29b6f6, #0288d1);
+      color: #fff;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .mp3-time-progress-container { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .mp3-seek-bar { width: 100%; height: 5px; appearance: none; background: rgba(255, 255, 255, 0.15); border-radius: 3px; outline: none; }
+    .mp3-time-display { display: flex; justify-content: space-between; font-size: 10px; color: #b0bec5; }
+
+    .delete-drop-zone {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 80px;
+      background: rgba(229, 57, 53, 0.92);
+      color: #fff;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-weight: 800;
+      font-size: 14px;
+      z-index: 45;
+      border-top: 2px dashed #ffd573;
+      transition: background 0.2s;
+    }
+    .delete-drop-zone.active { display: flex; background: rgba(255, 23, 68, 0.98); box-shadow: 0 -5px 25px rgba(255, 23, 68, 0.8); }
+
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px 8px;
+      padding: 6px 14px;
+    }
+
+    .seat-card {
+      position: relative;
+      height: 92px;
+      background: linear-gradient(180deg, #9e2828 0%, #6e1414 75%, #4a0a0a 100%);
+      border-radius: 14px 14px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      cursor: pointer;
+    }
+
+    .seat-ring {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2.5px solid #ffd573;
+      background: radial-gradient(circle, #591010 40%, #3b0808 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    .seat-ring img { width: 100%; height: 100%; object-fit: cover; }
+    .seat-ring i { font-size: 22px; color: #ffe89e; }
+
+    .shiny-animated {
+      background: linear-gradient(45deg, #00e676, #ff1744, #ffea00, #00e676, #ff1744);
+      background-size: 400% 400%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shineMove 3s linear infinite;
+      font-weight: 800;
+    }
+
+    @keyframes shineMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .shiny-celeste-animated {
+      background: linear-gradient(90deg, #b3e5fc, #00e5ff, #80d8ff, #e0f7fa, #b3e5fc);
+      background-size: 300% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shineCelesteMove 3s linear infinite;
+      font-weight: 700;
+    }
+
+    @keyframes shineCelesteMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .typing-bar {
+      padding: 4px 16px;
+      font-size: 11.5px;
+      color: #2ce68a;
+      font-style: italic;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      border-top: 1px solid rgba(44, 230, 138, 0.2);
+    }
+
+    .seat-base {
+      width: 100%;
+      height: 18px;
+      background: linear-gradient(180deg, #a63232 0%, #6e1616 100%);
+      border-radius: 4px 4px 8px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: rgba(255, 230, 230, 0.95);
+      z-index: 2;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      max-width: 85%;
+      width: fit-content;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .msg-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid #d49b4b;
+      background: linear-gradient(180deg, #3c536e 0%, #243548 100%);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .msg-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .msg-avatar i { color: #ffffff; font-size: 15px; margin-top: 2px; }
+
+    .msg-bubble {
+      background: linear-gradient(135deg, rgba(35, 24, 26, 0.95), rgba(22, 15, 17, 0.95));
+      border: 1px solid rgba(255, 213, 115, 0.25);
+      border-radius: 4px 16px 16px 16px;
+      padding: 8px 12px;
+      font-size: 13.5px;
+      line-height: 1.35;
+    }
+
+    .msg-bubble img { max-width: 100%; max-height: 180px; border-radius: 10px; margin-top: 4px; cursor: pointer; }
+    .msg-bubble audio { width: 220px; height: 36px; margin-top: 4px; }
+    .msg-author { font-weight: 800; font-size: 13px; margin-bottom: 2px; }
+    .msg-time {
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.68);
+      margin-top: 4px;
+      text-align: right;
+      font-weight: 500;
+    }
+
+    .msg-system {
+      background-color: rgba(255, 207, 110, 0.15);
+      color: #ffe3a8;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 12px;
+      align-self: center;
+      text-align: center;
+    }
+
+    .msg-clear {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(41, 182, 246, 0.3);
+      color: #b3e5fc;
+      font-size: 11px;
+      padding: 4px 12px;
+      border-radius: 14px;
+      align-self: center;
+      text-align: center;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+    }
+
+    .msg-exit-banner {
+      align-self: center;
+      background: rgba(35, 12, 16, 0.72);
+      border: 1px solid rgba(255, 110, 110, 0.28);
+      color: #ffb4ab;
+      font-size: 11.5px;
+      padding: 5px 14px;
+      border-radius: 16px;
+      text-align: center;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+    }
+
+    .bottom-input-bar {
+      height: 62px;
+      background-color: #161819;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .mic-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background-color: #252829;
+      color: #ffffff;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .mic-btn.recording { background-color: #e53935; animation: pulse 1s infinite; }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    .input-box {
+      flex: 1;
+      height: 42px;
+      background-color: #252829;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0 16px;
+      color: #ffffff;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .send-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background-color: #29b6f6;
+      color: #0b1921;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+
+    .modal-card {
+      background: #1e2022;
+      border-radius: 14px;
+      padding: 18px;
+      width: 100%;
+      max-width: 340px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-card h3 { font-size: 16px; margin-bottom: 8px; color: #ffcf6e; }
+    .modal-card p { font-size: 12px; color: #aaa; margin-bottom: 10px; }
+    .modal-card input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #3a3d40; background: #141517; color: #fff; margin-bottom: 12px; outline: none; }
+
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .modal-actions button { padding: 8px 14px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; }
+    .btn-cancel { background: #333; color: #ccc; }
+    .btn-confirm { background: #29b6f6; color: #0b1921; }
+    .btn-clean-priv {
+      background: linear-gradient(135deg, #ff5252, #d50000);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(255, 23, 68, 0.35);
+    }
+
+    .bg-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .bg-thumb {
+      height: 65px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      background-size: cover;
+      background-position: center;
+    }
+
+    /* ================= TARJETA DE PERFIL Y CARTELITO CP MEJORADO ================= */
+    .profile-modal-card {
+      background: transparent;
+      border: none;
+      border-radius: 22px;
+      padding: 0;
+      width: 100%;
+      max-width: 340px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .profile-top-banner-exact {
+      width: 100%;
+      height: 300px;
+      background: linear-gradient(145deg, #25272d, #16181c);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: none;
+      border-radius: 0;
+    }
+
+    .profile-top-banner-exact img { width: 100%; height: 100%; object-fit: cover; }
+    .profile-top-banner-exact i.fa-user { font-size: 55px; color: #666; }
+
+    .profile-add-photo-btn-exact {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 34px;
+      height: 34px;
+      background: rgba(0, 0, 0, 0.7);
+      color: #ffffff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+    }
+
+    .profile-bottom-white-panel {
+      background: #ffffff;
+      border-radius: 0;
+      padding: 12px 16px 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .profile-cp-row-exact {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      padding: 0 4px 8px;
+      margin-top: -34px;
+      position: relative;
+      z-index: 3;
+    }
+
+    .profile-cp-avatar-box {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 3px solid #ff4d6d;
+      overflow: hidden;
+      background: #4a4a68;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .profile-cp-avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+    .profile-cp-avatar-box i { font-size: 22px; color: #e0e0e0; }
+
+    .profile-cp-badge-center {
+      background: transparent;
+      color: #00e5ff;
+      -webkit-text-stroke: 2px #ff2d95;
+      font-weight: 900;
+      font-size: 26px;
+      padding: 0 12px;
+    }
+
+    .cp-mid-heart {
+      font-size: 30px;
+      color: #ff2a85;
+      filter: drop-shadow(0 2px 8px rgba(255, 42, 133, 0.9)) drop-shadow(0 0 12px rgba(255, 128, 191, 0.7));
+      animation: cpHeartBeat 1.25s infinite ease-in-out;
+    }
+
+    .cp-merge-badge {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #4b3d5c, #2b2338);
+      border: 3px solid #ff3b8d;
+      box-shadow: 0 0 18px rgba(255, 59, 141, 0.75), 0 6px 14px rgba(0, 0, 0, 0.45);
+      z-index: 6;
+      flex-shrink: 0;
+    }
+
+    .cp-merge-heart-main {
+      font-size: 28px;
+      color: #ff2a85;
+      filter: drop-shadow(0 2px 6px rgba(255, 42, 133, 0.8));
+      animation: cpHeartBeat 1.25s infinite ease-in-out;
+    }
+
+    .cp-floating-heart-sm {
+      position: absolute;
+      top: 4px;
+      right: -12px;
+      font-size: 15px;
+      color: #ff4da6;
+      filter: drop-shadow(0 2px 5px rgba(255, 77, 166, 0.75));
+      animation: cpFloatSm 1.8s infinite ease-in-out;
+    }
+
+    .cp-floating-heart-xs {
+      position: absolute;
+      top: -6px;
+      right: -22px;
+      font-size: 11px;
+      color: #ff80bf;
+      filter: drop-shadow(0 2px 4px rgba(255, 128, 191, 0.7));
+      animation: cpFloatXs 2.1s infinite ease-in-out;
+    }
+
+    .cp-united-pill {
+      position: absolute;
+      bottom: -9px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #ff2a85, #ff79b0);
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(255, 42, 133, 0.6);
+    }
+
+    @keyframes cpHeartBeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.14); }
+    }
+
+    @keyframes cpFloatSm {
+      0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+      50% { transform: translate(2px, -4px) scale(1.12); opacity: 1; }
+    }
+
+    @keyframes cpFloatXs {
+      0%, 100% { transform: translate(0, 0) scale(0.95); opacity: 0.85; }
+      50% { transform: translate(3px, -5px) scale(1.15); opacity: 1; }
+    }
+
+    .profile-modal-card:not(.cp-unidos) .profile-cp-badge-center { display: inline-flex; margin: 0 10px; }
+    .profile-modal-card:not(.cp-unidos) .profile-cp-avatar-box.cp-left-circle { margin-right: 0; margin-left: 0; transform: none; }
+    .profile-modal-card:not(.cp-unidos) .profile-cp-avatar-box.cp-right-circle { display: flex; }
+    .profile-modal-card:not(.cp-unidos) .cp-merge-badge { display: none; }
+
+    .profile-modal-card.cp-unidos .profile-cp-badge-center {
+      display: inline-flex;
+      margin: 0 6px;
+      -webkit-text-stroke: 0;
+      animation: none;
+    }
+    .profile-modal-card.cp-unidos .cp-mid-heart {
+      font-size: 32px;
+      background: linear-gradient(90deg, #ff1744, #000000, #00e676, #ffea00, #ff1744);
+      background-size: 400% 100%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+      filter: drop-shadow(0 0 6px rgba(255, 23, 68, 0.9)) drop-shadow(0 0 10px rgba(0, 230, 118, 0.6));
+      animation: cpShinyMove 3s linear infinite, cpHeartShake 0.8s ease-in-out infinite;
+    }
+    @keyframes cpShinyMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes cpHeartShake {
+      0%, 100% { transform: translateX(0) rotate(-5deg) scale(1); }
+      25% { transform: translateX(-6px) rotate(-12deg) scale(1.1); }
+      50% { transform: translateX(0) rotate(0deg) scale(1); }
+      75% { transform: translateX(6px) rotate(12deg) scale(1.1); }
+    }
+    .profile-modal-card.cp-unidos .profile-cp-avatar-box.cp-left-circle {
+      margin-right: 6px;
+      margin-left: 0;
+      border-color: #ff3b8d;
+      box-shadow: 0 0 18px rgba(255, 59, 141, 0.75);
+      transform: none;
+    }
+    .profile-modal-card.cp-unidos .profile-cp-avatar-box.cp-right-circle {
+      display: flex;
+      margin-left: 6px;
+      border-color: #ff3b8d;
+      box-shadow: 0 0 18px rgba(255, 59, 141, 0.75);
+      transform: none;
+    }
+    .profile-modal-card.cp-unidos .cp-merge-badge {
+      display: flex;
+      opacity: 1;
+      visibility: visible;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 7;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      animation: none;
+    }
+
+    .profile-bottom-info-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 4px 0 2px;
+    }
+
+    .profile-left-texts { display: flex; flex-direction: column; gap: 4px; flex: 1; margin-right: 8px; }
+
+    .profile-name-input-exact {
+      font-size: 20px;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: #ff5252;
+      border: none;
+      border-bottom: 1px dashed rgba(0,0,0,0.15);
+      background: transparent;
+      outline: none;
+      width: 100%;
+    }
+
+    .profile-bio-exact {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0288d1;
+      border: none;
+      border-bottom: 1px dashed rgba(0,0,0,0.15);
+      background: transparent;
+      text-align: left;
+      outline: none;
+      width: 100%;
+    }
+
+    .profile-bio-audio-exact {
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #c51162;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .profile-right-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+
+    .mini-pill-btn {
+      padding: 5px 12px;
+      border-radius: 14px;
+      border: none;
+      font-weight: 800;
+      font-size: 11px;
+      color: #ffffff;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: transform 0.15s ease;
+      white-space: nowrap;
+    }
+    .mini-pill-btn:active { transform: scale(0.93); }
+    .mini-pill-btn.celeste {
+      background: linear-gradient(135deg, #29b6f6, #0288d1);
+      box-shadow: 0 3px 8px rgba(41, 182, 246, 0.35);
+    }
+    .mini-pill-btn.rosado {
+      background: linear-gradient(135deg, #ff4081, #c51162);
+      box-shadow: 0 3px 8px rgba(255, 64, 129, 0.35);
+    }
+    .mini-pill-btn.expulsar {
+      background: linear-gradient(135deg, #ff5252, #b71c1c);
+      box-shadow: 0 3px 8px rgba(255, 82, 82, 0.4);
+    }
+
+    .audio-rec-modal {
+      background: #1e2022;
+      border-radius: 18px;
+      padding: 22px;
+      width: 100%;
+      max-width: 310px;
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+    .audio-rec-circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: #e53935;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(229,57,53,0.4);
+    }
+
+    .online-sheet-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      justify-content: flex-end;
+      z-index: 75;
+    }
+    .online-sheet-overlay.show { display: flex; }
+
+    .online-sheet-card {
+      background: #16181b;
+      color: #ffffff;
+      border-radius: 22px 22px 0 0;
+      width: 100%;
+      max-height: 74dvh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      border-top: 1px solid rgba(255, 213, 115, 0.3);
+    }
+
+    .online-sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .online-tabs { display: flex; align-items: center; gap: 22px; }
+    .online-tab { font-size: 15px; font-weight: 700; color: #8b9094; cursor: pointer; position: relative; padding-bottom: 6px; }
+    .online-tab.active { color: #ffd573; }
+
+    .online-sheet-close { background: none; border: none; color: #8b9094; font-size: 18px; cursor: pointer; }
+    .online-sheet-list { flex: 1; overflow-y: auto; padding: 10px 14px 20px; display: flex; flex-direction: column; gap: 10px; }
+
+    .online-user-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #9e2828 0%, #6e1414 75%, #4a0a0a 100%);
+      border: 1px solid rgba(255, 213, 115, 0.35);
+      gap: 8px;
+    }
+
+    .online-user-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
+    .online-avatar-wrap { position: relative; width: 46px; height: 46px; flex-shrink: 0; }
+    .online-avatar-circle { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: #3b0808; display: flex; align-items: center; justify-content: center; border: 2px solid #ffd573; }
+    .online-avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+    .online-avatar-circle i { color: #ffd573; font-size: 20px; }
+    .online-user-details { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .online-name-line { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ff5252; }
+    .online-user-right { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .badge-vip-gold {
+      background: linear-gradient(90deg, #523b18, #785522);
+      color: #fde68a;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+
+    /* ================= CARTELITO DE BIENVENIDA CON LETRAS BLANCAS BIEN BONITAS ================= */
+    .welcome-banner {
+      align-self: center;
+      width: fit-content;
+      max-width: 94%;
+      margin: 4px auto;
+      padding: 7px 15px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(52, 20, 44, 0.94), rgba(88, 28, 42, 0.94));
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.25px;
+      line-height: 1.3;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+      animation: welcomePop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes welcomePop {
+      0% { opacity: 0; transform: translateY(8px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .welcome-crown {
+      color: #ffffff;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .welcome-banner .welcome-user {
+      font-weight: 900;
+      color: #ffffff;
+      text-decoration: underline;
+      text-decoration-color: rgba(255, 255, 255, 0.45);
+      text-underline-offset: 2px;
+    }
+
+    .welcome-tag {
+      font-size: 10px;
+      font-weight: 900;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 1px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .image-viewer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 20px;
+    }
+    .image-viewer-overlay img {
+      max-width: 95%;
+      max-height: 90dvh;
+      border-radius: 14px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+      object-fit: contain;
+    }
+
+    .audio-unlock-banner {
+      background: linear-gradient(90deg, #ff8f00, #ff4081);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 8px;
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+      display: none;
+      animation: pulse 1.2s infinite;
+    }
+
+    /* ================= CHAT PRIVADO CP (25 PUNTOS POR MENSAJE HASTA 2000) ================= */
+    .cp-progress-outer { width: 100%; height: 10px; background: rgba(255,255,255,0.12); border-radius: 6px; overflow: hidden; margin: 6px 0 10px; }
+    .cp-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff4081, #ffd573); transition: width 0.4s ease; border-radius: 6px; }
+    .cp-unidos-banner { display: none; background: linear-gradient(90deg, #ff4081, #ab47bc); color: #fff; font-size: 12px; font-weight: 800; padding: 8px 10px; border-radius: 10px; text-align: center; margin-bottom: 8px; }
+    .cp-unidos-banner.show { display: block; }
+    .cp-milestone-2000-banner {
+      display: none;
+      background: linear-gradient(90deg, #ffd54f, #ff5252, #e040fb);
+      color: #121212;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 8px 10px;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 8px;
+      box-shadow: 0 0 14px rgba(255, 213, 79, 0.65);
+    }
+    .cp-milestone-2000-banner.show { display: block; }
+    .cp-msg-item { align-self: flex-start; max-width: 80%; background: linear-gradient(135deg, rgba(35,24,26,0.95), rgba(22,15,17,0.95)); border: 1px solid rgba(255,213,115,0.25); border-radius: 4px 16px 16px 16px; padding: 8px 12px; font-size: 13.5px; line-height: 1.35; width: fit-content; }
+    .cp-msg-item.mine { align-self: flex-end; background: linear-gradient(135deg, #0d3b52, #093044); border-radius: 16px 4px 16px 16px; border-color: rgba(41,182,246,0.35); }
+    .cp-msg-card-2000 {
+      align-self: center;
+      max-width: 95%;
+      background: linear-gradient(135deg, rgba(255, 213, 79, 0.22), rgba(255, 64, 129, 0.25));
+      border: 1.5px solid #ffd54f;
+      color: #fff8e1;
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NOTIFICACIÓN SUPERIOR DE CHAT PRIVADO -->
+  <div class="top-private-toast" id="topPrivateToast">
+    <div class="top-private-toast-body" onclick="abrirDesdeNotificacionPrivada()">
+      <div class="top-private-toast-icon"><i class="fa-solid fa-envelope"></i></div>
+      <div class="top-private-toast-texts">
+        <div class="top-private-toast-title" id="topPrivateToastSender">Mensaje privado</div>
+        <div class="top-private-toast-msg" id="topPrivateToastText">Toca para responder</div>
+      </div>
+    </div>
+    <button type="button" class="top-private-toast-close" onclick="cerrarNotificacionPrivada()" title="Cerrar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <input type="file" id="profileImageInput" accept="image/*" style="display:none;" onchange="handleProfileImageUpload(event)">
+  <input type="file" id="chatImageInput" accept="image/*" style="display:none;" onchange="handleChatImageUpload(event)">
+  <input type="file" id="musicGalleryInput" accept="audio/*" style="display:none;" onchange="handleMusicUpload(event)">
+  <input type="file" id="customBgInput" accept="image/*" style="display:none;" onchange="handleCustomBgUpload(event)">
+
+  <!-- PANTALLA DE INICIO (LOGIN) -->
+  <section class="login-screen" id="loginScreen">
+    <div class="login-top-group">
+      <div class="login-avatar-wrapper">
+        <div class="login-avatar-circle" id="loginAvatarCircle" onclick="triggerProfileEdit()" title="Subir foto de galería">
+          <svg class="login-camera-svg" id="loginCameraSvg" viewBox="0 0 64 64">
+            <path d="M22 18l4-6h12l4 6h8a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5V23a5 5 0 0 1 5-5h8z"></path>
+            <circle cx="32" cy="34" r="10"></circle>
+            <rect x="44" y="23" width="5" height="4" rx="1"></rect>
+          </svg>
+          <img id="loginAvatarImg" src="" alt="Avatar" style="display:none;" />
+        </div>
+        <span class="login-photo-hint" id="loginPhotoHint" onclick="triggerProfileEdit()">Subir foto de galería</span>
+      </div>
+
+      <div class="login-field-group">
+        <label class="login-field-label" for="loginUserInput">Usuario</label>
+        <div class="login-input-pill">
+          <i class="fa-regular fa-user"></i>
+          <input type="text" id="loginUserInput" placeholder="Ingresa tu usuario" autocomplete="username" />
+        </div>
+      </div>
+
+      <div class="login-field-group">
+        <label class="login-field-label" for="loginBioInput">Biografía</label>
+        <div class="login-input-pill">
+          <i class="fa-regular fa-pen-to-square"></i>
+          <input type="text" id="loginBioInput" placeholder="Escribe tu biografía" />
+        </div>
+      </div>
+
+      <button type="button" class="login-submit-btn" id="loginBtn" onclick="handleFormLogin()">LOGIN</button>
+      <div class="login-status-msg" id="loginStatusMsg"></div>
+    </div>
+  </section>
+
+  <div class="image-viewer-overlay" id="imageViewer" onclick="closeImageViewer()">
+    <img id="fullImageView" src="" alt="">
+  </div>
+
+  <!-- SALA DE CHAT Y CINE DIRECTA -->
+  <div class="room-container" id="roomContainer">
+    <header class="top-bar">
+      <div class="top-left-avatars-strip" id="topLeftAvatarsStrip" title="Usuarios en sala">
+        <div class="top-mini-avatar" onclick="openProfileModal()">
+          <i class="fa-solid fa-user"></i>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="icon-circle users-btn" title="Usuarios en sala" onclick="openConnectedModal()">
+          <i class="fa-solid fa-user-group"></i>
+          <span class="badge-count" id="onlineCount">1</span>
+        </div>
+        <div class="icon-circle" title="Opciones" onclick="toggleDropdown(event)">
+          <i class="fa-solid fa-ellipsis-vertical"></i>
+        </div>
+
+        <div class="dropdown-menu" id="dropdownMenu">
+          <div class="dropdown-item" style="color: #2ce68a;" onclick="openConnectedModal(); closeDropdown();">
+            <i class="fa-solid fa-user-group"></i> Conectados: <span id="menuCount">1</span>
+          </div>
+          <div class="dropdown-item" style="color: #2ce68a;" onclick="openProfileModal(); closeDropdown();">
+            <i class="fa-solid fa-user-pen"></i> Editar Mi Perfil
+          </div>
+          <div class="dropdown-item" style="color: #29b6f6;" onclick="toggleVipSeatAction(); closeDropdown();">
+            <i class="fa-solid fa-couch"></i> <span id="vipMenuLabel">Sentarme en VIP (Sillita)</span>
+          </div>
+          <div class="dropdown-item" style="color: #ab47bc;" onclick="openBgModal(); closeDropdown();">
+            <i class="fa-solid fa-cloud"></i> Cambiar Fondo (Mi Nube)
+          </div>
+          <div class="dropdown-item" style="color: #66bb6a;" onclick="triggerChatImageUpload()">
+            <i class="fa-solid fa-image"></i> Galería (Enviar Foto)
+          </div>
+          <div class="dropdown-item" style="color: #29b6f6;" onclick="triggerMusicGallery(); closeDropdown();">
+            <i class="fa-solid fa-music"></i> Subir Música (Sala)
+          </div>
+          <div class="dropdown-item" style="color: #e53935;" onclick="closeMp3Player(); closeDropdown();">
+            <i class="fa-solid fa-circle-stop"></i> Detener Música MP3
+          </div>
+          <div class="dropdown-item" style="color: #ffca28;" onclick="clearSeats(); closeDropdown();">
+            <i class="fa-solid fa-user-slash"></i> Vaciar Recinto Asientos
+          </div>
+          <div class="dropdown-item" style="color: #ff7043;" onclick="clearChat(); closeDropdown();">
+            <i class="fa-solid fa-trash-can"></i> Eliminar Historial Chat
+          </div>
+          <div class="dropdown-item" style="color: #ff5252; font-weight: 700;" onclick="exitRoom(); closeDropdown();">
+            <i class="fa-solid fa-right-from-bracket"></i> Salir de Sala
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- REPRODUCTOR MP3 FLOTANTE Y ARRASTRABLE -->
+    <div class="floating-mp3-player" id="floatingMp3" onclick="handleMp3ContainerClick(event)">
+      <div class="mp3-drag-header" id="mp3DragHandle">
+        <span><i class="fa-solid fa-compact-disc"></i> Reproductor Sala</span>
+        <i class="fa-solid fa-xmark" onclick="event.stopPropagation(); toggleMinimizeMp3()" style="cursor:pointer; font-size: 14px; padding: 2px;" title="Minimizar / Restaurar"></i>
+      </div>
+      <div class="mp3-pro-body" onclick="event.stopPropagation()">
+        <div class="audio-unlock-banner" id="audioUnlockBanner" onclick="forceUnlockAndPlay()">
+          🔊 TOCA AQUÍ PARA ESCUCHAR LA MÚSICA DE LA SALA
+        </div>
+        <div class="mp3-track-info-box">
+          <div class="mp3-disc-icon"><i class="fa-solid fa-music"></i></div>
+          <div class="mp3-track-details">
+            <div class="mp3-track-title-full" id="mp3TrackName">Esperando pista de audio...</div>
+            <div class="mp3-status-dj" id="mp3StatusDj">🔊 Sincronizado</div>
+          </div>
+        </div>
+
+        <div class="mp3-controls-row">
+          <button class="mp3-main-btn" id="mp3PlayPauseBtn" onclick="togglePlayPauseRemote()" title="Reproducir / Pausa">
+            <i class="fa-solid fa-play" id="mp3PlayIcon"></i>
+          </button>
+
+          <div class="mp3-time-progress-container">
+            <input type="range" class="mp3-seek-bar" id="mp3SeekBar" value="0" min="0" max="100" oninput="seekAudioRemote(this.value)" />
+            <div class="mp3-time-display">
+              <span id="mp3CurrentTime">00:00</span>
+              <span id="mp3TotalDuration">00:00</span>
+            </div>
+          </div>
+        </div>
+
+        <audio id="audioPlayer" playsinline preload="auto" style="display:none;"></audio>
+      </div>
+    </div>
+
+    <div class="delete-drop-zone" id="deleteDropZone">
+      <i class="fa-solid fa-trash-can fa-shake" style="font-size: 22px;"></i>
+      <span>¡Soltar aquí para cerrar reproductor!</span>
+    </div>
+
+    <section class="video-wrapper">
+      <div class="video-screen" id="videoScreen" onclick="handleVideoScreenClick(event)">
+        <i class="fa-solid fa-video projector-icon" id="projectorPlaceholder"></i>
+
+        <div class="video-tap-overlay" id="videoTapOverlay" onclick="event.stopPropagation(); revealVideoControls()"></div>
+
+        <div class="video-live-controls" id="videoLiveControls" onclick="event.stopPropagation()">
+          <button class="video-mini-pill" onclick="hideVideoControls(); openYtModal();" title="Cambiar enlace">
+            <i class="fa-solid fa-plus"></i> Otro enlace
+          </button>
+          <button class="video-mini-pill close-vid" onclick="hideVideoControls(); clearVideoForAll();" title="Quitar vídeo para todos">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div id="ytApiContainer"></div>
+
+        <iframe id="ytPlayer" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        <video id="directVideoPlayer" controls playsinline></video>
+
+        <div class="social-fallback-card" id="socialFallbackCard" onclick="event.stopPropagation()">
+          <div class="social-fallback-title" id="socialFallbackTitle">
+            <i class="fa-solid fa-share-nodes"></i> Enlace de Red Social
+          </div>
+          <div class="social-fallback-sub" id="socialFallbackUrl">https://...</div>
+          <div class="social-fallback-btns">
+            <a class="social-open-btn" id="socialExternalLink" href="#" target="_blank" rel="noopener noreferrer">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir Enlace
+            </a>
+            <button class="social-change-btn" onclick="openYtModal()">Otro enlace</button>
+          </div>
+        </div>
+
+        <div class="yt-search-pill" id="searchPill" onclick="event.stopPropagation(); openYtModal()">
+          <div class="yt-search-circle"><i class="fa-solid fa-magnifying-glass"></i></div>
+          <span>Buscar enlace...</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="seats-grid" id="seatsGrid"></section>
+
+    <main class="chat-messages" id="chatMessages">
+      <div class="msg-system">Conectando a la sala en tiempo real...</div>
+    </main>
+
+    <div class="typing-bar" id="typingBar">
+      <i class="fa-solid fa-pen-nib fa-bounce" style="color: #2ce68a;"></i>
+      <span class="shiny-animated" id="typingUserName">Alguien</span> está escribiendo...
+    </div>
+
+    <footer class="bottom-input-bar">
+      <button class="mic-btn" id="micBtn" onclick="toggleMic()" title="Grabar Nota de Voz">
+        <i class="fa-solid fa-microphone"></i>
+      </button>
+      <input
+        type="text"
+        class="input-box"
+        id="msgInput"
+        placeholder="Escribe algo..."
+        oninput="handleTypingInput()"
+        onkeypress="if(event.key==='Enter') sendMessage()"
+      />
+      <button class="send-btn" onclick="sendMessage()" title="Enviar">
+        <i class="fa-solid fa-paper-plane"></i>
+      </button>
+    </footer>
+  </div>
+
+  <div class="modal-overlay" id="bgModal">
+    <div class="modal-card">
+      <h3>Seleccionar Fondo (Mi Nube)</h3>
+      <p>Elige un fondo o sube una foto; se cambiará para toda la sala.</p>
+      <div class="bg-grid">
+        <div class="bg-thumb" style="background: linear-gradient(135deg, #540909, #6b0d0d);" onclick="setPresetBg('gradient-red')">Cine Clásico</div>
+        <div class="bg-thumb" style="background: linear-gradient(135deg, #0d1b2a, #1b263b);" onclick="setPresetBg('gradient-night')">Noche Azul</div>
+        <div class="bg-thumb" style="background: linear-gradient(135deg, #240046, #3c096c);" onclick="setPresetBg('gradient-purple')">Nebulosa Púrpura</div>
+        <div class="bg-thumb" style="background: linear-gradient(135deg, #03045e, #0077b6);" onclick="setPresetBg('gradient-ocean')">Océano Profundo</div>
+        <div class="bg-thumb" style="background: linear-gradient(135deg, #2b091e, #7209b7);" onclick="setPresetBg('gradient-pink')">Neón Fucsia</div>
+        <div class="bg-thumb" style="background: linear-gradient(135deg, #132a13, #31572c);" onclick="setPresetBg('gradient-forest')">Bosque Oscuro</div>
+        <div class="bg-thumb" style="background: linear-gradient(135deg, #370617, #d90429);" onclick="setPresetBg('gradient-sunset')">Atardecer Fuego</div>
+        <div class="bg-thumb" style="background: #111; border: 1px dashed #ff4081;" onclick="triggerCustomBgUpload()"><i class="fa-solid fa-image"></i> Subir de Galería</div>
+      </div>
+      <div class="modal-actions" style="margin-top: 10px;">
+        <button class="btn-cancel" onclick="closeBgModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERFIL PROPIO -->
+  <div class="modal-overlay" id="profileModal">
+    <div class="profile-modal-card" id="myProfileModalCard">
+      <div class="profile-top-banner-exact" id="profileBannerBox" onclick="triggerProfileEdit()" title="Cambiar foto de perfil">
+        <i class="fa-solid fa-user"></i>
+        <div class="profile-add-photo-btn-exact" title="Subir desde galería">
+          <i class="fa-solid fa-plus"></i>
+        </div>
+      </div>
+
+      <div class="profile-bottom-white-panel">
+        <div class="profile-cp-row-exact">
+          <div class="profile-cp-avatar-box cp-left-circle" id="coupleAvatarBox"><i class="fa-solid fa-user"></i></div>
+          <div class="profile-cp-badge-center"><i class="fa-solid fa-heart cp-mid-heart"></i></div>
+          <div class="cp-merge-badge" id="myCpMergeBadge">
+            <i class="fa-solid fa-heart cp-merge-heart-main"></i>
+            <i class="fa-solid fa-heart cp-floating-heart-sm"></i>
+            <i class="fa-solid fa-heart cp-floating-heart-xs"></i>
+            <span class="cp-united-pill">CP UNIDOS</span>
+          </div>
+          <div class="profile-cp-avatar-box cp-right-circle" id="cpPartnerAvatarBox"><i class="fa-solid fa-user"></i></div>
+        </div>
+
+        <div class="profile-bottom-info-grid">
+          <div class="profile-left-texts">
+            <input type="text" class="profile-name-input-exact" id="userNameInput" placeholder="TU NOMBRE..." oninput="actualizarNombreEnVivo(this.value)" />
+            <input type="text" class="profile-bio-exact" id="userBioInput" placeholder="TU BIOGRAFÍA..." oninput="actualizarBioEnVivo(this.value)" />
+            <div class="profile-bio-audio-exact" onclick="playOrRecordBioAudio()">
+              <i class="fa-solid fa-volume-high"></i> <span id="bioAudioLabel">BIOGRAFÍA AUDIO</span>
+            </div>
+          </div>
+          <div class="profile-right-actions">
+            <button class="mini-pill-btn celeste" onclick="toggleVipSeatAction(); closeProfileModal();"><i class="fa-solid fa-couch"></i> SUBIR</button>
+            <button class="mini-pill-btn rosado" onclick="bajarmeDeAsiento(); closeProfileModal();"><i class="fa-solid fa-arrow-down"></i> BAJAR</button>
+          </div>
+        </div>
+
+        <div style="margin-top: 10px; border-top: 1px solid #e5e5e5; padding-top: 8px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:11px; color:#777;" id="nivelInfoText">Nivel 0 (Faltan mensajes para Nivel 1)</span>
+          <button class="btn-cancel" style="padding: 5px 14px; font-size:12px; border-radius:8px;" onclick="closeProfileModal()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="audioRecorderModal">
+    <div class="audio-rec-modal">
+      <h3 style="color:#29b6f6;"><i class="fa-solid fa-microphone"></i> Grabar Biografía (30s máx)</h3>
+      <div class="audio-rec-circle" id="recCircleBtn" onclick="toggleRecordBioAudio()">
+        <i class="fa-solid fa-microphone"></i>
+      </div>
+      <div id="recTimerText" style="font-size: 15px; font-weight: 700; color: #ffd573;">00:00 / 00:30</div>
+      <p id="recStatusText" style="font-size: 12px; color: #aaa;">Toca el micrófono para grabar tu biografía de audio.</p>
+      <div class="modal-actions" style="width:100%; justify-content: space-between; margin-top: 10px;">
+        <button class="btn-cancel" onclick="closeAudioRecorderModal()">Cancelar</button>
+        <button class="btn-confirm" id="saveAudioBioBtn" style="display:none;" onclick="saveBioAudioRecording()">Guardar Audio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERFIL DE OTRO USUARIO -->
+  <div class="modal-overlay" id="viewUserModal" onclick="closeViewUserModal()">
+    <div class="profile-modal-card" id="viewUserProfileCard" onclick="event.stopPropagation()">
+      <div class="profile-top-banner-exact" id="viewUserBannerBox">
+        <i class="fa-solid fa-user"></i>
+      </div>
+      <div class="profile-bottom-white-panel">
+        <div class="profile-cp-row-exact">
+          <div class="profile-cp-avatar-box cp-left-circle" id="viewUserCoupleBox"><i class="fa-solid fa-user"></i></div>
+          <div class="profile-cp-badge-center"><i class="fa-solid fa-heart cp-mid-heart"></i></div>
+          <div class="cp-merge-badge" id="viewUserCpMergeBadge">
+            <i class="fa-solid fa-heart cp-merge-heart-main"></i>
+            <i class="fa-solid fa-heart cp-floating-heart-sm"></i>
+            <i class="fa-solid fa-heart cp-floating-heart-xs"></i>
+            <span class="cp-united-pill">CP UNIDOS</span>
+          </div>
+          <div class="profile-cp-avatar-box cp-right-circle" id="viewUserRightBox"><i class="fa-solid fa-user"></i></div>
+        </div>
+        <div class="profile-bottom-info-grid">
+          <div class="profile-left-texts">
+            <div class="profile-name-input-exact" id="viewUserName" style="border:none;">Usuario</div>
+            <div class="profile-bio-exact" id="viewUserBio" style="border:none;">Sin biografía</div>
+            <div id="viewUserCpInfo" style="font-size:11px; font-weight:800; color:#ab47bc;"></div>
+          </div>
+          <div class="profile-right-actions">
+            <button class="mini-pill-btn" id="viewUserPrivadoBtn" style="background: linear-gradient(135deg, #ab47bc, #6a1b9a); box-shadow: 0 3px 8px rgba(171,71,188,0.35);"><i class="fa-solid fa-comment-dots"></i> PRIVADO</button>
+            <button class="mini-pill-btn celeste" id="viewUserSubirAsientoBtn"><i class="fa-solid fa-couch"></i> SUBIR</button>
+            <button class="mini-pill-btn rosado" id="viewUserBajarAsientoBtn"><i class="fa-solid fa-arrow-down"></i> BAJAR</button>
+            <button class="mini-pill-btn expulsar" id="viewUserExpulsarBtn"><i class="fa-solid fa-user-xmark"></i> EXPULSAR</button>
+          </div>
+        </div>
+        <div style="margin-top: 10px; border-top: 1px solid #e5e5e5; padding-top: 6px; text-align:right;">
+          <button class="btn-cancel" style="padding: 5px 14px; font-size:12px; border-radius:8px;" onclick="closeViewUserModal()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="ytModal">
+    <div class="modal-card">
+      <h3>YouTube, Facebook y Redes Sociales</h3>
+      <p>Pega enlaces de YouTube, Facebook, TikTok, Instagram, Twitch o vídeos (.mp4).</p>
+      <input type="text" id="ytUrlInput" placeholder="https://m.youtube.com/... o https://facebook.com/..." />
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeYtModal()">Cancelar</button>
+        <button class="btn-confirm" onclick="loadVideoUrl()">Reproducir</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="online-sheet-overlay" id="connectedModal" onclick="closeConnectedModal()">
+    <div class="online-sheet-card" onclick="event.stopPropagation()">
+      <div class="online-sheet-header">
+        <div class="online-tabs">
+          <div class="online-tab active" id="tabOnlineAll" onclick="switchOnlineTab('all')">En línea (<span id="sheetOnlineCount">1</span>)</div>
+          <div class="online-tab" id="tabOnlineSeats" onclick="switchOnlineTab('seats')">En butacas</div>
+        </div>
+        <button class="online-sheet-close" onclick="closeConnectedModal()" title="Cerrar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="online-sheet-list" id="connectedUsersList"></div>
+    </div>
+  </div>
+
+  <!-- CHAT PRIVADO CP CON LIMPIADOR DE MENSAJES -->
+  <div class="modal-overlay" id="cpChatModal" onclick="if(event.target.id==='cpChatModal')cerrarCpChat()">
+    <div class="modal-card" style="max-width:365px; height:76dvh; display:flex; flex-direction:column;" onclick="event.stopPropagation()">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+        <h3 style="margin-bottom:0;"><i class="fa-solid fa-heart" style="color:#ff4081;"></i> Chat Privado — <span id="cpChatPartnerName">...</span></h3>
+        <button type="button" class="btn-clean-priv" id="cleanPrivateChatBtn" onclick="limpiarChatPrivadoUI()" title="Eliminar todos los mensajes privados">
+          <i class="fa-solid fa-broom"></i> Limpiar
+        </button>
+      </div>
+      <div style="font-size:12px; font-weight:700; color:#ffd573;" id="cpCounterText">Puntos juntos: 0 / 2000 (+25 por mensaje)</div>
+      <div class="cp-progress-outer"><div class="cp-progress-fill" id="cpProgressFill"></div></div>
+
+      <!-- CARTELITO "¿ACEPTAS CP?" CON BOTÓN X -->
+      <div class="cp-accept-banner" id="cpAcceptBanner">
+        <span>💞 ¿Aceptas CP con <span id="cpAcceptPartnerName">tu pareja</span>?</span>
+        <div class="cp-accept-actions">
+          <button type="button" class="cp-accept-btn" onclick="aceptarCpDesdeCartelito()">Aceptar CP</button>
+          <button type="button" class="cp-accept-close-x" onclick="cerrarCartelitoCpConX()" title="Cerrar cartelito">✕</button>
+        </div>
+      </div>
+
+      <div class="cp-unidos-banner" id="cpUnidosBanner">💞 ¡CP UNIDOS! Llegaron a 1000 puntos privados y el cartelito se unió en ambos perfiles 💞</div>
+      <div class="cp-milestone-2000-banner" id="cpMilestone2000Banner">🏆 ¡2000 PUNTOS CP! Cartelito especial enviado para tu pareja 🏆</div>
+      <div id="cpMessages" class="chat-messages" style="flex:1; min-height:0; border:1px solid rgba(255,255,255,0.08); border-radius:10px; background:rgba(0,0,0,0.25); padding:10px; gap:6px;"></div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <input type="text" id="cpMsgInput" class="input-box" style="height:40px;" placeholder="Mensaje privado (+25 pts)..." onkeypress="if(event.key==='Enter')enviarMensajePrivadoUI()" />
+        <button class="send-btn" style="height:40px; width:40px;" onclick="enviarMensajePrivadoUI()"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+      <div class="modal-actions" style="margin-top:10px;">
+        <button class="btn-cancel" onclick="cerrarCpChat()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <script>
+    window.onerror = function(msg, src, line, col, err) {
+      console.error('Error global:', msg, err);
+      const statusEl = document.getElementById('loginStatusMsg');
+      if (statusEl && document.getElementById('loginScreen') && !document.getElementById('loginScreen').classList.contains('hidden')) {
+        statusEl.textContent = 'Aviso: ' + msg;
+      }
+      return false;
+    };
+    window.onunhandledrejection = function(ev) {
+      console.error('Promesa rechazada:', ev.reason);
+    };
+
+    const seatsGrid = document.getElementById('seatsGrid');
+    const chatMessages = document.getElementById('chatMessages');
+    const msgInput = document.getElementById('msgInput');
+    const dropdownMenu = document.getElementById('dropdownMenu');
+
+    window.mySeat = null;
+    window.myAvatarUrl = localStorage.getItem('sala_my_avatar') || null;
+    window.remoteSeats = {};
+    window.myBio = localStorage.getItem('sala_my_bio') || "";
+    let myBioAudioUrl = null;
+    let activeOnlineTab = 'all';
+
+    let myMsgCount = parseInt(localStorage.getItem('sala_msg_count') || '0');
+    window.myUserId = localStorage.getItem('sala_fixed_uid') || sessionStorage.getItem('sala_tab_uid');
+    if (!window.myUserId) {
+      window.myUserId = 'u_' + Math.floor(1000000 + Math.random() * 8999999);
+    }
+    try {
+      localStorage.setItem('sala_fixed_uid', window.myUserId);
+      sessionStorage.setItem('sala_tab_uid', window.myUserId);
+    } catch (e) {}
+
+    const savedName = localStorage.getItem('sala_saved_name') || '';
+    window.myUsername = savedName;
+
+    window.formatMessageTime = function(ts) {
+      const dateObj = new Date(Number(ts) || Date.now());
+      if (isNaN(dateObj.getTime())) return '';
+      let hours = dateObj.getHours();
+      const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+      const period = hours >= 12 ? 'p.m.' : 'a.m.';
+      hours = hours % 12;
+      if (hours === 0) hours = 12;
+      return `${String(hours).padStart(2, '0')}:${minutes} ${period}`;
+    };
+
+    function persistFixedProfile(name, bio, avatar) {
+      try {
+        if (typeof name === 'string') localStorage.setItem('sala_saved_name', name);
+        if (typeof bio === 'string') localStorage.setItem('sala_my_bio', bio);
+        if (avatar !== undefined && avatar !== null) {
+          localStorage.setItem('sala_my_avatar', avatar);
+        }
+      } catch (e) {}
+    }
+
+    function syncLoginAvatarPreview() {
+      const imgEl = document.getElementById('loginAvatarImg');
+      const svgEl = document.getElementById('loginCameraSvg');
+      const hintEl = document.getElementById('loginPhotoHint');
+      if (!imgEl || !svgEl) return;
+      if (window.myAvatarUrl) {
+        imgEl.src = window.myAvatarUrl;
+        imgEl.style.display = 'block';
+        svgEl.style.display = 'none';
+        if (hintEl) hintEl.textContent = 'Cambiar foto de galería';
+      } else {
+        imgEl.style.display = 'none';
+        svgEl.style.display = 'block';
+        if (hintEl) hintEl.textContent = 'Subir foto de galería';
+      }
+    }
+
+    function enterRoomWithProfile(name, bio, avatar) {
+      const cleanName = (name || '').trim() || ('Usuario_' + window.myUserId.slice(-4));
+      const cleanBio = (bio || '').trim() || 'En la sala';
+
+      window._fbErrorShown = false;
+      window.myUsername = cleanName;
+      window.myBio = cleanBio;
+      if (avatar) {
+        window.myAvatarUrl = avatar;
+      }
+
+      persistFixedProfile(window.myUsername, window.myBio, window.myAvatarUrl);
+      try { sessionStorage.setItem('sala_tab_user', window.myUsername); } catch (e) {}
+
+      document.getElementById('loginUserInput').value = window.myUsername;
+      document.getElementById('loginBioInput').value = window.myBio;
+      document.getElementById('userNameInput').value = window.myUsername;
+      document.getElementById('userBioInput').value = window.myBio;
+      syncLoginAvatarPreview();
+
+      const loginScreen = document.getElementById('loginScreen');
+      loginScreen.classList.add('hidden');
+      setTimeout(() => {
+        if (loginScreen.classList.contains('hidden')) {
+          loginScreen.style.display = 'none';
+        }
+      }, 250);
+
+      window.renderSeats();
+      conectarDirectoSiListo();
+    }
+
+    function handleFormLogin() {
+      const uInput = document.getElementById('loginUserInput');
+      const bInput = document.getElementById('loginBioInput');
+      const statusEl = document.getElementById('loginStatusMsg');
+      const uVal = (uInput && uInput.value ? uInput.value : '').trim();
+      const bVal = (bInput && bInput.value ? bInput.value : '').trim();
+
+      const finalName = uVal || ('Usuario_' + String(window.myUserId).slice(-4));
+      if (statusEl) statusEl.textContent = 'Entrando a la sala...';
+      enterRoomWithProfile(finalName, bVal || 'En la sala', window.myAvatarUrl);
+    }
+
+    function exitRoom() {
+      if (window.FB && window.FB.salirDeSala) {
+        window.FB.salirDeSala();
+      }
+      window.mySeat = null;
+      window.renderSeats();
+
+      document.getElementById('loginUserInput').value = window.myUsername || '';
+      document.getElementById('loginBioInput').value = window.myBio || '';
+      document.getElementById('loginStatusMsg').textContent = '';
+      syncLoginAvatarPreview();
+
+      const loginScreen = document.getElementById('loginScreen');
+      loginScreen.style.display = 'flex';
+      requestAnimationFrame(() => {
+        loginScreen.classList.remove('hidden');
+      });
+    }
+
+    window.expulsarPerfilDeSala = async function(uid, username, docId) {
+      const targetUser = (username || 'Usuario').trim();
+      const targetUid = (uid || '').trim();
+      const targetDocId = (docId || '').trim();
+
+      if (targetUid === window.myUserId && targetDocId === window.myUserId) {
+        window.addSystemMsg('⚠️ Para salir de tu propio perfil usa "Salir de Sala".');
+        return;
+      }
+
+      if (window.FB && window.FB.expulsarUsuario) {
+        await window.FB.expulsarUsuario({
+          uid: targetUid,
+          user: targetUser,
+          docId: targetDocId,
+          actor: window.myUsername || 'Alguien'
+        });
+      }
+      window.renderConnectedUsersList();
+    };
+
+    window.audioUnlocked = false;
+    function unlockAudioContext() {
+      if (window.audioUnlocked) return;
+      const ap = document.getElementById('audioPlayer');
+      if (ap) {
+        ap.muted = false;
+        window.audioUnlocked = true;
+        document.getElementById('audioUnlockBanner').style.display = 'none';
+        if (ap.src && ap.dataset.shouldPlay === 'true' && ap.paused) {
+          ap.play().catch(() => {});
+        }
+      }
+    }
+    window.addEventListener('touchstart', unlockAudioContext, { passive: true });
+    window.addEventListener('click', unlockAudioContext, { passive: true });
+
+    function forceUnlockAndPlay() {
+      const ap = document.getElementById('audioPlayer');
+      ap.muted = false;
+      window.audioUnlocked = true;
+      document.getElementById('audioUnlockBanner').style.display = 'none';
+      ap.play().catch(err => console.warn('Audio play:', err));
+    }
+
+    function updateMediaSessionMetadata(titleText, artistText) {
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: titleText || 'Sala en vivo',
+            artist: artistText || 'Reproducción de la sala',
+            album: 'Sala de Chat y Cine'
+          });
+          navigator.mediaSession.setActionHandler('play', () => {
+            const ap = document.getElementById('audioPlayer');
+            const dv = document.getElementById('directVideoPlayer');
+            if (ap && ap.src) ap.play().catch(() => {});
+            if (dv && dv.src) dv.play().catch(() => {});
+          });
+          navigator.mediaSession.setActionHandler('pause', () => {
+            const ap = document.getElementById('audioPlayer');
+            const dv = document.getElementById('directVideoPlayer');
+            if (ap && ap.src) ap.pause();
+            if (dv && dv.src) dv.pause();
+          });
+        } catch (e) {}
+      }
+    }
+
+    function resumeBackgroundPlayback() {
+      const ap = document.getElementById('audioPlayer');
+      const dv = document.getElementById('directVideoPlayer');
+      if (ap && ap.src && ap.dataset.shouldPlay === 'true' && ap.paused) {
+        ap.play().catch(() => {});
+      }
+      if (dv && dv.src && dv.dataset.shouldPlay === 'true' && dv.paused) {
+        dv.play().catch(() => {});
+      }
+      if (ytApiPlayer && typeof ytApiPlayer.playVideo === 'function' && window.currentVideoShouldPlay) {
+        try { ytApiPlayer.playVideo(); } catch (e) {}
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        setTimeout(resumeBackgroundPlayback, 150);
+      } else {
+        resumeBackgroundPlayback();
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      setTimeout(resumeBackgroundPlayback, 150);
+    });
+
+    function compressImageDataUrl(file, maxWidth = 480, quality = 0.72) {
+      return new Promise((resolve) => {
+        if (!file) {
+          resolve(null);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => resolve(null);
+        reader.onload = (e) => {
+          const rawResult = e.target && e.target.result;
+          if (!rawResult) {
+            resolve(null);
+            return;
+          }
+          const img = new Image();
+          img.onerror = () => resolve(typeof rawResult === 'string' ? rawResult : null);
+          img.onload = () => {
+            try {
+              const canvas = document.createElement('canvas');
+              let w = img.width || 300;
+              let h = img.height || 300;
+              if (w > maxWidth) {
+                h = Math.round((h * maxWidth) / w);
+                w = maxWidth;
+              }
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            } catch (err) {
+              resolve(typeof rawResult === 'string' ? rawResult : null);
+            }
+          };
+          img.src = rawResult;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (savedName) {
+        document.getElementById('loginUserInput').value = savedName;
+      }
+      if (window.myBio) {
+        document.getElementById('loginBioInput').value = window.myBio;
+      }
+      syncLoginAvatarPreview();
+
+      // Restaurar mi butaca guardada (respaldo local; Firestore manda al conectar)
+      try {
+        const seatGuardado = localStorage.getItem('sala_my_seat');
+        if (seatGuardado) window.mySeat = Number(seatGuardado);
+      } catch (e) {}
+
+      document.getElementById('userNameInput').value = window.myUsername || ('Usuario_' + window.myUserId.slice(-4));
+      document.getElementById('userBioInput').value = window.myBio || 'En la sala';
+
+      const savedAudioBio = localStorage.getItem('sala_bio_audio');
+      if (savedAudioBio) {
+        myBioAudioUrl = savedAudioBio;
+        document.getElementById('bioAudioLabel').textContent = "REPRODUCIR AUDIO";
+      }
+
+      actualizarProgresoNivel();
+      initDraggableMp3();
+      window.renderSeats();
+    });
+
+    function conectarDirectoSiListo() {
+      if (window.FB && window.FB.conectar) {
+        window.FB.conectar(window.myUsername, window.myAvatarUrl, window.myBio, window.myUserId);
+      } else {
+        setTimeout(conectarDirectoSiListo, 200);
+      }
+    }
+
+    function actualizarNombreEnVivo(nuevoNombre) {
+      const limpio = nuevoNombre.trim();
+      window.myUsername = limpio || ('Usuario_' + window.myUserId.slice(-4));
+      document.getElementById('loginUserInput').value = window.myUsername;
+      persistFixedProfile(window.myUsername, window.myBio, window.myAvatarUrl);
+      try { sessionStorage.setItem('sala_tab_user', window.myUsername); } catch (e) {}
+
+      if (window.FB && window.FB.actualizarPerfil) {
+        window.FB.actualizarPerfil(window.myUsername, window.myAvatarUrl, window.myBio, window.myUserId);
+      }
+      if (window.mySeat && window.FB && window.FB.actualizarAsientos) {
+        window.FB.actualizarAsientos(window.mySeat, window.myUsername, window.myAvatarUrl, window.myBio, window.myUserId);
+      }
+      window.renderSeats();
+    }
+
+    function actualizarBioEnVivo(nuevaBio) {
+      window.myBio = nuevaBio;
+      document.getElementById('loginBioInput').value = window.myBio;
+      persistFixedProfile(window.myUsername, window.myBio, window.myAvatarUrl);
+
+      if (window.FB && window.FB.actualizarPerfil) {
+        window.FB.actualizarPerfil(window.myUsername, window.myAvatarUrl, window.myBio, window.myUserId);
+      }
+      if (window.mySeat && window.FB && window.FB.actualizarAsientos) {
+        window.FB.actualizarAsientos(window.mySeat, window.myUsername, window.myAvatarUrl, window.myBio, window.myUserId);
+      }
+    }
+
+    function actualizarProgresoNivel() {
+      const faltan = Math.max(0, 5 - myMsgCount);
+      const nivelInfoText = document.getElementById('nivelInfoText');
+      if (myMsgCount >= 5) {
+        nivelInfoText.innerHTML = `<span style="color:#2ce68a; font-weight:700;"><i class="fa-solid fa-shield-halved"></i> Nivel 1 Alcanzado</span>`;
+      } else {
+        nivelInfoText.textContent = `Nivel 0 (Faltan ${faltan} mensajes para Nivel 1)`;
+      }
+    }
+
+    let typingTimeout = null;
+    function handleTypingInput() {
+      if (!window.myUsername) return;
+      const isTyping = msgInput.value.trim().length > 0;
+      if (window.FB && window.FB.actualizarEscribiendo) {
+        window.FB.actualizarEscribiendo(window.myUsername, isTyping);
+      }
+      clearTimeout(typingTimeout);
+      if (isTyping) {
+        typingTimeout = setTimeout(() => {
+          if (window.FB && window.FB.actualizarEscribiendo) {
+            window.FB.actualizarEscribiendo(window.myUsername, false);
+          }
+        }, 3000);
+      }
+    }
+
+    let bioMediaRecorder = null;
+    let bioAudioChunks = [];
+    let isBioRecording = false;
+    let bioRecordTimer = null;
+    let bioSecondsLeft = 30;
+    let recordedBioBlobUrl = null;
+
+    function playOrRecordBioAudio() {
+      if (myBioAudioUrl) {
+        const tempAudio = new Audio(myBioAudioUrl);
+        tempAudio.play().catch(() => openAudioRecorderModal());
+      } else {
+        openAudioRecorderModal();
+      }
+    }
+
+    function openAudioRecorderModal() {
+      bioSecondsLeft = 30;
+      document.getElementById('recTimerText').textContent = "00:00 / 00:30";
+      document.getElementById('recStatusText').textContent = "Toca el micrófono para grabar tu biografía de audio.";
+      document.getElementById('saveAudioBioBtn').style.display = 'none';
+      document.getElementById('audioRecorderModal').style.display = 'flex';
+    }
+
+    function closeAudioRecorderModal() {
+      if (isBioRecording && bioMediaRecorder) bioMediaRecorder.stop();
+      clearInterval(bioRecordTimer);
+      isBioRecording = false;
+      document.getElementById('audioRecorderModal').style.display = 'none';
+    }
+
+    async function toggleRecordBioAudio() {
+      const recCircleBtn = document.getElementById('recCircleBtn');
+      const statusText = document.getElementById('recStatusText');
+      const timerText = document.getElementById('recTimerText');
+
+      if (!isBioRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          bioMediaRecorder = new MediaRecorder(stream);
+          bioAudioChunks = [];
+
+          bioMediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) bioAudioChunks.push(e.data); };
+          bioMediaRecorder.onstop = () => {
+            const audioBlob = new Blob(bioAudioChunks, { type: 'audio/webm' });
+            recordedBioBlobUrl = URL.createObjectURL(audioBlob);
+            document.getElementById('saveAudioBioBtn').style.display = 'inline-block';
+            statusText.textContent = "¡Grabación lista! Toca Guardar Audio.";
+            stream.getTracks().forEach(t => t.stop());
+          };
+
+          bioMediaRecorder.start();
+          isBioRecording = true;
+          bioSecondsLeft = 30;
+          recCircleBtn.style.background = '#2e7d32';
+
+          bioRecordTimer = setInterval(() => {
+            bioSecondsLeft--;
+            const elapsed = 30 - bioSecondsLeft;
+            timerText.textContent = `00:${elapsed < 10 ? '0'+elapsed : elapsed} / 00:30`;
+            if (bioSecondsLeft <= 0) toggleRecordBioAudio();
+          }, 1000);
+        } catch (err) { alert('No se pudo acceder al micrófono.'); }
+      } else {
+        clearInterval(bioRecordTimer);
+        if (bioMediaRecorder && bioMediaRecorder.state !== 'inactive') bioMediaRecorder.stop();
+        isBioRecording = false;
+        recCircleBtn.style.background = '#e53935';
+      }
+    }
+
+    function saveBioAudioRecording() {
+      if (recordedBioBlobUrl) {
+        myBioAudioUrl = recordedBioBlobUrl;
+        try { localStorage.setItem('sala_bio_audio', myBioAudioUrl); } catch (e) {}
+        document.getElementById('bioAudioLabel').textContent = "REPRODUCIR AUDIO";
+        window.addSystemMsg("¡Biografía de audio guardada con éxito!");
+      }
+      closeAudioRecorderModal();
+    }
+
+    function toggleDropdown(event) {
+      event.stopPropagation();
+      const label = document.getElementById('vipMenuLabel');
+      if (label) {
+        label.textContent = window.mySeat ? `Bajarme de Butaca #${window.mySeat}` : 'Sentarme en VIP (Sillita)';
+      }
+      dropdownMenu.classList.toggle('show');
+    }
+
+    function closeDropdown() { dropdownMenu.classList.remove('show'); }
+    window.addEventListener('click', () => { dropdownMenu.classList.remove('show'); });
+
+    function openBgModal() { document.getElementById('bgModal').style.display = 'flex'; }
+    function closeBgModal() { document.getElementById('bgModal').style.display = 'none'; }
+
+    window.applyRoomBackground = function(bgValue) {
+      const container = document.getElementById('roomContainer');
+      const gradients = {
+        'gradient-red': 'linear-gradient(180deg, #540909 0%, #6b0d0d 50%, #4d0707 100%)',
+        'gradient-night': 'linear-gradient(180deg, #0d1b2a 0%, #1b263b 50%, #0d1b2a 100%)',
+        'gradient-purple': 'linear-gradient(180deg, #240046 0%, #3c096c 50%, #10002b 100%)',
+        'gradient-ocean': 'linear-gradient(180deg, #03045e 0%, #0077b6 50%, #023e8a 100%)',
+        'gradient-pink': 'linear-gradient(180deg, #2b091e 0%, #7209b7 50%, #1a0524 100%)',
+        'gradient-forest': 'linear-gradient(180deg, #132a13 0%, #31572c 50%, #0b1c0b 100%)',
+        'gradient-sunset': 'linear-gradient(180deg, #370617 0%, #d90429 50%, #2b030d 100%)'
+      };
+      if (!bgValue) return;
+      if (gradients[bgValue]) {
+        container.style.background = gradients[bgValue];
+      } else if (bgValue.startsWith('data:image') || bgValue.startsWith('http')) {
+        container.style.background = `url('${bgValue}') center/cover no-repeat`;
+      }
+    };
+
+    function setPresetBg(type) {
+      window.applyRoomBackground(type);
+      if (window.FB && window.FB.actualizarFondoSala) {
+        window.FB.actualizarFondoSala(type, window.myUsername);
+      }
+      closeBgModal();
+    }
+
+    function triggerCustomBgUpload() {
+      closeBgModal();
+      document.getElementById('customBgInput').click();
+    }
+
+    async function handleCustomBgUpload(event) {
+      const input = event.target;
+      const file = input && input.files && input.files[0];
+      try {
+        if (file) {
+          const compressedUrl = await compressImageDataUrl(file, 720, 0.72);
+          if (compressedUrl) {
+            window.applyRoomBackground(compressedUrl);
+            if (window.FB && window.FB.actualizarFondoSala) {
+              window.FB.actualizarFondoSala(compressedUrl, window.myUsername);
+            }
+          }
+        }
+      } finally {
+        if (input) input.value = '';
+      }
+    }
+
+    function buscarAvatarEnSala(uid, username) {
+      const normU = String(username || '').trim().toLowerCase();
+      if (uid && uid === window.myUserId && window.myAvatarUrl) return window.myAvatarUrl;
+      if (normU && normU === String(window.myUsername || '').trim().toLowerCase() && window.myAvatarUrl) {
+        return window.myAvatarUrl;
+      }
+      if (window.FB && window.FB.listaConectados) {
+        const found = window.FB.listaConectados().find(c =>
+          (uid && c.uid === uid) || (normU && String(c.user || '').trim().toLowerCase() === normU)
+        );
+        if (found && found.avatar) return found.avatar;
+      }
+      if (window.remoteSeats) {
+        for (const k in window.remoteSeats) {
+          const s = window.remoteSeats[k];
+          if (s && ((uid && s.uid === uid) || (normU && String(s.user || '').trim().toLowerCase() === normU)) && s.avatar) {
+            return s.avatar;
+          }
+        }
+      }
+      return null;
+    }
+
+    function resetCpVisualState(cardEl, rightBoxEl, isUnited = false, partnerPhoto = null, partnerLabel = 'Pareja') {
+      if (cardEl) {
+        cardEl.classList.toggle('cp-unidos', !!isUnited);
+      }
+      if (rightBoxEl) {
+        if (isUnited && partnerPhoto) {
+          rightBoxEl.innerHTML = `<img src="${partnerPhoto}" alt="${escapeHtml(partnerLabel)}">`;
+        } else {
+          rightBoxEl.innerHTML = '<i class="fa-solid fa-user"></i>';
+        }
+      }
+    }
+
+    function openProfileModal() {
+      closeDropdown();
+      const bannerBox = document.getElementById('profileBannerBox');
+      const coupleBox = document.getElementById('coupleAvatarBox');
+      const partnerBox = document.getElementById('cpPartnerAvatarBox');
+      const myCard = document.getElementById('myProfileModalCard');
+
+      document.getElementById('userNameInput').value = window.myUsername;
+      document.getElementById('userBioInput').value = window.myBio;
+
+      const myPhoto = window.myAvatarUrl || buscarAvatarEnSala(window.myUserId, window.myUsername);
+      if (myPhoto) {
+        bannerBox.innerHTML = `<img src="${myPhoto}" alt="Perfil"><div class="profile-add-photo-btn-exact"><i class="fa-solid fa-plus"></i></div>`;
+        coupleBox.innerHTML = `<img src="${myPhoto}" alt="Tú">`;
+        partnerBox.innerHTML = `<img src="${myPhoto}" alt="Tú">`;
+      } else {
+        bannerBox.innerHTML = `<i class="fa-solid fa-user"></i><div class="profile-add-photo-btn-exact"><i class="fa-solid fa-plus"></i></div>`;
+        coupleBox.innerHTML = `<i class="fa-solid fa-user"></i>`;
+        partnerBox.innerHTML = `<i class="fa-solid fa-user"></i>`;
+      }
+
+      myCard.classList.remove('cp-unidos');
+      actualizarProgresoNivel();
+
+      if (window.CP && window.CP.estadoPropio) {
+        window.CP.estadoPropio((st) => {
+          if (!st || !st.unidos) {
+            myCard.classList.remove('cp-unidos');
+            if (myPhoto) {
+              partnerBox.innerHTML = `<img src="${myPhoto}" alt="Tú">`;
+            } else {
+              partnerBox.innerHTML = `<i class="fa-solid fa-user"></i>`;
+            }
+            return;
+          }
+          const partnerPhoto = buscarAvatarEnSala(st.partnerUid, st.partnerName);
+          resetCpVisualState(myCard, partnerBox, true, partnerPhoto || myPhoto, st.partnerName || 'Pareja');
+        });
+      }
+
+      document.getElementById('profileModal').style.display = 'flex';
+    }
+
+    function closeProfileModal() { document.getElementById('profileModal').style.display = 'none'; }
+
+    function safeDecode(s) { try { return decodeURIComponent(s || ''); } catch (e) { return s || ''; } }
+
+    window.subirUsuarioAButaca = function(username, avatar, bio, uid) {
+      const targetUid = uid || username;
+      let targetSeat = null;
+      for (let i = 1; i <= 8; i++) {
+        if (!window.remoteSeats[i] || window.remoteSeats[i].uid === targetUid) {
+          targetSeat = i;
+          break;
+        }
+      }
+      if (!targetSeat) {
+        window.addSystemMsg("⚠️ Todas las 8 butacas están ocupadas.");
+        return;
+      }
+      if (targetUid === window.myUserId) {
+        window.mySeat = targetSeat;
+        try { localStorage.setItem('sala_my_seat', String(targetSeat)); } catch (e) {}
+      }
+      if (window.FB && window.FB.actualizarAsientos) {
+        window.FB.actualizarAsientos(targetSeat, username, avatar, bio, targetUid, window.myUsername, 'subir');
+      }
+      window.renderSeats();
+    };
+
+    window.bajarUsuarioDeButaca = function(username, uid) {
+      const targetUid = uid || username;
+      if (targetUid === window.myUserId) {
+        window.mySeat = null;
+        try { localStorage.removeItem('sala_my_seat'); } catch (e) {}
+      }
+      if (window.FB && window.FB.actualizarAsientos) {
+        window.FB.actualizarAsientos(null, username, null, '', targetUid, window.myUsername, 'bajar');
+      }
+      window.renderSeats();
+    };
+
+    function openViewUserModal(username, avatar, bio, uid, docId = '') {
+      username = safeDecode(username);
+      avatar = safeDecode(avatar);
+      bio = safeDecode(bio);
+      uid = safeDecode(uid);
+      docId = safeDecode(docId);
+
+      if (uid === window.myUserId && (!docId || docId === window.myUserId)) {
+        openProfileModal();
+        return;
+      }
+
+      const resolvedAvatar = avatar || buscarAvatarEnSala(uid, username);
+      const bannerBox = document.getElementById('viewUserBannerBox');
+      document.getElementById('viewUserName').textContent = username || 'Usuario';
+      document.getElementById('viewUserBio').textContent = bio || 'Sin biografía';
+
+      const coupleBox = document.getElementById('viewUserCoupleBox');
+      const rightBox = document.getElementById('viewUserRightBox');
+      const viewCard = document.getElementById('viewUserProfileCard');
+
+      if (resolvedAvatar) {
+        bannerBox.innerHTML = `<img src="${resolvedAvatar}" alt="${escapeHtml(username)}" style="width:100%; height:100%; object-fit:cover;">`;
+        coupleBox.innerHTML = `<img src="${resolvedAvatar}" alt="${escapeHtml(username)}" style="width:100%; height:100%; object-fit:cover;">`;
+        rightBox.innerHTML = `<img src="${resolvedAvatar}" alt="${escapeHtml(username)}" style="width:100%; height:100%; object-fit:cover;">`;
+      } else {
+        bannerBox.innerHTML = `<i class="fa-solid fa-user"></i>`;
+        coupleBox.innerHTML = `<i class="fa-solid fa-user"></i>`;
+        rightBox.innerHTML = `<i class="fa-solid fa-user"></i>`;
+      }
+
+      viewCard.classList.remove('cp-unidos');
+
+      document.getElementById('viewUserSubirAsientoBtn').onclick = () => {
+        window.subirUsuarioAButaca(username, resolvedAvatar, bio, uid || username);
+        closeViewUserModal();
+      };
+
+      document.getElementById('viewUserBajarAsientoBtn').onclick = () => {
+        window.bajarUsuarioDeButaca(username, uid || username);
+        closeViewUserModal();
+      };
+
+      document.getElementById('viewUserExpulsarBtn').onclick = async () => {
+        await window.expulsarPerfilDeSala(uid || username, username, docId || uid || username);
+        closeViewUserModal();
+      };
+
+      document.getElementById('viewUserPrivadoBtn').onclick = () => {
+        window.abrirChatPrivado(uid || username, username, resolvedAvatar, bio);
+        closeViewUserModal();
+      };
+
+      const cpInfoEl = document.getElementById('viewUserCpInfo');
+      if (cpInfoEl) {
+        if (window.CP && window.CP.infoCon) {
+          window.CP.infoCon(uid || username, username, (info) => {
+            if (!cpInfoEl) return;
+            if (!info) {
+              cpInfoEl.textContent = '';
+              viewCard.classList.remove('cp-unidos');
+              return;
+            }
+            const pts = info.count || 0;
+            const estaUnido = !!(info.unidos || pts >= 1000);
+            const myPhoto = window.myAvatarUrl || buscarAvatarEnSala(window.myUserId, window.myUsername);
+
+            resetCpVisualState(viewCard, rightBox, estaUnido, myPhoto || resolvedAvatar, window.myUsername || 'Tú');
+
+            if (pts >= 2000 || info.milestone2000) {
+              cpInfoEl.innerHTML = `🏆 ¡2000+ PUNTOS CP! (${pts}) & 💞 UNIDOS`;
+            } else if (estaUnido) {
+              cpInfoEl.innerHTML = `💞 CP UNIDOS (${pts} / 2000 pts para cartelito)`;
+            } else {
+              cpInfoEl.innerHTML = `💬 Puntos CP juntos: ${pts} / 2000 (+25/msg)`;
+            }
+          });
+        } else {
+          cpInfoEl.textContent = '';
+          viewCard.classList.remove('cp-unidos');
+        }
+      }
+
+      document.getElementById('viewUserModal').style.display = 'flex';
+    }
+
+    function closeViewUserModal() { document.getElementById('viewUserModal').style.display = 'none'; }
+
+    function triggerProfileEdit() {
+      const inp = document.getElementById('profileImageInput');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    }
+
+    async function handleProfileImageUpload(event) {
+      const input = event.target;
+      const file = input && input.files && input.files[0];
+      try {
+        if (file) {
+          const compressedAvatar = await compressImageDataUrl(file, 360, 0.78);
+          if (compressedAvatar) {
+            window.myAvatarUrl = compressedAvatar;
+            persistFixedProfile(window.myUsername, window.myBio, compressedAvatar);
+            syncLoginAvatarPreview();
+
+            if (window.FB && window.FB.actualizarPerfil && window.myUsername) {
+              window.FB.actualizarPerfil(window.myUsername, window.myAvatarUrl, window.myBio, window.myUserId);
+            }
+            if (window.mySeat && window.FB && window.FB.actualizarAsientos) {
+              window.FB.actualizarAsientos(window.mySeat, window.myUsername, window.myAvatarUrl, window.myBio, window.myUserId);
+            }
+            window.renderSeats();
+            if (document.getElementById('profileModal').style.display === 'flex') {
+              openProfileModal();
+            }
+          }
+        }
+      } finally {
+        if (input) input.value = '';
+      }
+    }
+
+    function openImageViewer(imgSrc) {
+      document.getElementById('fullImageView').src = imgSrc;
+      document.getElementById('imageViewer').style.display = 'flex';
+    }
+
+    function closeImageViewer() { document.getElementById('imageViewer').style.display = 'none'; }
+
+    function switchOnlineTab(tab) {
+      activeOnlineTab = tab;
+      document.getElementById('tabOnlineAll').classList.toggle('active', tab === 'all');
+      document.getElementById('tabOnlineSeats').classList.toggle('active', tab === 'seats');
+      window.renderConnectedUsersList();
+    }
+
+    window.renderConnectedUsersList = function() {
+      const listContainer = document.getElementById('connectedUsersList');
+      if (!listContainer) return;
+
+      const rawLista = (window.FB && window.FB.listaConectados && window.FB.listaConectados().length)
+        ? window.FB.listaConectados()
+        : [{ user: window.myUsername, avatar: window.myAvatarUrl, seat: window.mySeat, bio: window.myBio, uid: window.myUserId, docId: window.myUserId }];
+
+      const lista = rawLista.map(c => {
+        let seatNum = null;
+        if (window.remoteSeats) {
+          for (const k in window.remoteSeats) {
+            if (window.remoteSeats[k] && (window.remoteSeats[k].uid === c.uid || window.remoteSeats[k].user === c.user)) {
+              seatNum = k;
+              break;
+            }
+          }
+        }
+        return { ...c, seat: seatNum };
+      });
+
+      // El contador "En linea" solo cuenta personas conectadas (mini perfil activo)
+      document.getElementById('sheetOnlineCount').textContent = lista.length;
+
+      // ===== PERFILES PERMANENTES EN BUTACA (24/7) =====
+      // Si alguien cerro la app o perdio conexion, su mini perfil ya no esta en "conectados",
+      // pero su perfil SIGUE guardado en la butaca: lo mostramos tambien aqui.
+      const onlineUidSet = new Set(lista.map(c => c.uid));
+      for (const seatKey in (window.remoteSeats || {})) {
+        const s = window.remoteSeats[seatKey];
+        if (s && s.uid && !onlineUidSet.has(s.uid)) {
+          lista.push({ user: s.user, avatar: s.avatar || null, bio: s.bio || '', uid: s.uid, docId: s.uid, seat: Number(seatKey), offline: true });
+        }
+      }
+
+      const filtered = activeOnlineTab === 'seats' ? lista.filter(c => !!c.seat) : lista;
+
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `<div style="text-align:center; color:#9ca3af; font-size:13px; padding:28px 10px;">Nadie en esta pestaña todavía.</div>`;
+        return;
+      }
+
+      listContainer.innerHTML = filtered.map(c => {
+        const docKey = c.docId || c.uid || c.user || '';
+        const isMyExactDoc = (docKey === window.myUserId);
+        const avatarSrc = isMyExactDoc ? (window.myAvatarUrl || c.avatar) : c.avatar;
+        const avatarHTML = avatarSrc ? `<img src="${avatarSrc}" alt="${escapeHtml(c.user)}">` : `<i class="fa-solid fa-user"></i>`;
+        const encUser = encodeURIComponent(c.user || '');
+        const encAvatar = encodeURIComponent(avatarSrc || '');
+        const encBio = encodeURIComponent(c.bio || '');
+        const encUid = encodeURIComponent(c.uid || '');
+        const encDocId = encodeURIComponent(docKey);
+
+        const seatBtn = c.offline
+          ? `<span class="badge-vip-gold" title="Perfil guardado permanentemente en su butaca"><i class="fa-solid fa-couch" style="color:#ffd573;"></i> EN BUTACA</span>`
+          : (c.seat
+            ? `<button class="mini-pill-btn rosado" onclick="event.stopPropagation(); window.bajarUsuarioDeButaca(decodeURIComponent('${encUser}'), decodeURIComponent('${encUid}')); window.renderConnectedUsersList();"><i class="fa-solid fa-arrow-down"></i> BAJAR</button>`
+            : `<button class="mini-pill-btn celeste" onclick="event.stopPropagation(); window.subirUsuarioAButaca(decodeURIComponent('${encUser}'), decodeURIComponent('${encAvatar}'), decodeURIComponent('${encBio}'), decodeURIComponent('${encUid}')); window.renderConnectedUsersList();"><i class="fa-solid fa-couch"></i> SUBIR</button>`);
+
+        const kickBtn = (!isMyExactDoc && !c.offline)
+          ? `<button class="mini-pill-btn expulsar" title="Expulsar de sala" onclick="event.stopPropagation(); window.expulsarPerfilDeSala(decodeURIComponent('${encUid}'), decodeURIComponent('${encUser}'), decodeURIComponent('${encDocId}'));"><i class="fa-solid fa-user-xmark"></i> EXPULSAR</button>`
+          : '';
+
+        return `
+        <div class="online-user-row">
+          <div class="online-user-left" onclick="openViewUserModal('${encUser}', '${encAvatar}', '${encBio}', '${encUid}', '${encDocId}'); closeConnectedModal();">
+            <div class="online-avatar-wrap">
+              <div class="online-avatar-circle">${avatarHTML}</div>
+            </div>
+            <div class="online-user-details">
+              <div class="online-name-line">
+                <span class="name-highlight">${escapeHtml(c.user)}</span>
+                ${c.seat ? `<span style="font-size:11px; color:#ffd573;"> • Butaca #${c.seat}</span>` : ''}
+                ${c.offline ? '<span style="font-size:10px; color:#9aa0a6;">💤 perfil 24/7</span>' : ''}
+              </div>
+              <div class="online-badges-row">
+                <span class="badge-vip-gold"><i class="fa-solid fa-crown" style="color:#ffd573;"></i> VIP</span>
+                ${isMyExactDoc ? '<span style="font-size:10px; color:#2ce68a; font-weight:700; margin-left:4px;">(Tú)</span>' : ''}
+              </div>
+            </div>
+          </div>
+          <div class="online-user-right">
+            ${seatBtn}
+            ${kickBtn}
+          </div>
+        </div>`;
+      }).join('');
+    };
+
+    function openConnectedModal() {
+      window.renderConnectedUsersList();
+      document.getElementById('connectedModal').classList.add('show');
+    }
+
+    function closeConnectedModal() { document.getElementById('connectedModal').classList.remove('show'); }
+
+    function triggerMusicGallery() { document.getElementById('musicGalleryInput').click(); }
+
+    const audioPlayer = document.getElementById('audioPlayer');
+
+    async function handleMusicUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (file.size > 12 * 1024 * 1024) {
+        alert('El archivo MP3 supera los 12 MB. Elige un audio más ligero para que todos lo escuchen al instante.');
+        event.target.value = '';
+        return;
+      }
+
+      const floatingMp3 = document.getElementById('floatingMp3');
+      floatingMp3.style.display = 'flex';
+      document.getElementById('mp3TrackName').textContent = file.name;
+      document.getElementById('mp3StatusDj').textContent = '⏳ Transmitiendo audio a la sala...';
+      updateMediaSessionMetadata(file.name, window.myUsername);
+
+      if (window.FB && window.FB.subirYTransmitirMusica) {
+        await window.FB.subirYTransmitirMusica(file, window.myUsername);
+      }
+      event.target.value = '';
+    }
+
+    function formatTime(seconds) {
+      if (isNaN(seconds)) return "00:00";
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    }
+
+    audioPlayer.addEventListener('timeupdate', () => {
+      document.getElementById('mp3CurrentTime').textContent = formatTime(audioPlayer.currentTime);
+      document.getElementById('mp3TotalDuration').textContent = formatTime(audioPlayer.duration || 0);
+      if (audioPlayer.duration > 0) {
+        document.getElementById('mp3SeekBar').value = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+      }
+    });
+
+    audioPlayer.addEventListener('play', () => {
+      document.getElementById('mp3PlayIcon').className = 'fa-solid fa-pause';
+      document.getElementById('audioUnlockBanner').style.display = 'none';
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+    });
+
+    audioPlayer.addEventListener('pause', () => {
+      document.getElementById('mp3PlayIcon').className = 'fa-solid fa-play';
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+      if (audioPlayer.dataset.shouldPlay === 'true' && document.hidden) {
+        setTimeout(() => {
+          if (audioPlayer.dataset.shouldPlay === 'true' && audioPlayer.paused) {
+            audioPlayer.play().catch(() => {});
+          }
+        }, 120);
+      }
+    });
+
+    function togglePlayPauseRemote() {
+      if (!audioPlayer.src) return;
+      const isPlaying = !audioPlayer.paused;
+      if (window.FB && window.FB.actualizarReproductorEstado) {
+        window.FB.actualizarReproductorEstado({ isPlaying: !isPlaying, currentTime: audioPlayer.currentTime });
+      }
+    }
+
+    function seekAudioRemote(val) {
+      if (!audioPlayer.duration) return;
+      const newTime = (val / 100) * audioPlayer.duration;
+      audioPlayer.currentTime = newTime;
+      if (window.FB && window.FB.actualizarReproductorEstado) {
+        window.FB.actualizarReproductorEstado({ isPlaying: !audioPlayer.paused, currentTime: newTime });
+      }
+    }
+
+    function toggleMinimizeMp3() { document.getElementById('floatingMp3').classList.toggle('minimized'); }
+    function handleMp3ContainerClick() {
+      const player = document.getElementById('floatingMp3');
+      if (player.classList.contains('minimized')) player.classList.remove('minimized');
+    }
+
+    function closeMp3Player() {
+      audioPlayer.pause();
+      audioPlayer.dataset.shouldPlay = 'false';
+      audioPlayer.removeAttribute('src');
+      if (window.FB && window.FB.detenerMusicaSala) {
+        window.FB.detenerMusicaSala(window.myUsername);
+      }
+      document.getElementById('floatingMp3').style.display = 'none';
+      document.getElementById('deleteDropZone').classList.remove('active');
+    }
+
+    function initDraggableMp3() {
+      const mp3 = document.getElementById('floatingMp3');
+      const dropZone = document.getElementById('deleteDropZone');
+      let isDragging = false;
+      let startX, startY, initialX, initialY;
+
+      function dragStart(e) {
+        if (e.target.closest('button') || e.target.closest('input') || e.target.closest('.audio-unlock-banner')) return;
+        isDragging = true;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        startX = clientX;
+        startY = clientY;
+        const rect = mp3.getBoundingClientRect();
+        initialX = rect.left;
+        initialY = rect.top;
+        mp3.style.transition = 'none';
+        dropZone.classList.add('active');
+      }
+
+      function dragMove(e) {
+        if (!isDragging) return;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+
+        mp3.style.left = (initialX + dx) + 'px';
+        mp3.style.top = (initialY + dy) + 'px';
+        mp3.style.right = 'auto';
+
+        const dropRect = dropZone.getBoundingClientRect();
+        const mp3Rect = mp3.getBoundingClientRect();
+        if (mp3Rect.bottom >= dropRect.top) {
+          dropZone.style.background = 'rgba(255, 23, 68, 0.98)';
+        } else {
+          dropZone.style.background = 'rgba(229, 57, 53, 0.92)';
+        }
+        if (e.type === 'touchmove') e.preventDefault();
+      }
+
+      function dragEnd() {
+        if (!isDragging) return;
+        isDragging = false;
+        dropZone.classList.remove('active');
+        mp3.style.transition = 'all 0.2s ease';
+
+        const dropRect = dropZone.getBoundingClientRect();
+        const mp3Rect = mp3.getBoundingClientRect();
+
+        if (mp3Rect.bottom >= dropRect.top) {
+          closeMp3Player();
+        }
+      }
+
+      mp3.addEventListener('mousedown', dragStart);
+      window.addEventListener('mousemove', dragMove);
+      window.addEventListener('mouseup', dragEnd);
+
+      mp3.addEventListener('touchstart', dragStart, { passive: true });
+      window.addEventListener('touchmove', dragMove, { passive: false });
+      window.addEventListener('touchend', dragEnd);
+    }
+
+    let videoControlsHideTimer = null;
+    window.hideVideoControls = function() {
+      clearTimeout(videoControlsHideTimer);
+      const liveControls = document.getElementById('videoLiveControls');
+      const tapOverlay = document.getElementById('videoTapOverlay');
+      if (liveControls) liveControls.classList.remove('revealed');
+      if (tapOverlay && tapOverlay.dataset.hasVideo === 'true') {
+        tapOverlay.style.pointerEvents = 'auto';
+      }
+    };
+
+    window.revealVideoControls = function() {
+      const liveControls = document.getElementById('videoLiveControls');
+      const tapOverlay = document.getElementById('videoTapOverlay');
+      if (!liveControls) return;
+
+      const isAlreadyOpen = liveControls.classList.contains('revealed');
+      clearTimeout(videoControlsHideTimer);
+
+      if (isAlreadyOpen) {
+        liveControls.classList.remove('revealed');
+        if (tapOverlay) tapOverlay.style.pointerEvents = 'auto';
+        return;
+      }
+
+      liveControls.classList.add('revealed');
+      if (tapOverlay) tapOverlay.style.pointerEvents = 'none';
+
+      videoControlsHideTimer = setTimeout(() => {
+        liveControls.classList.remove('revealed');
+        if (tapOverlay && tapOverlay.dataset.hasVideo === 'true') {
+          tapOverlay.style.pointerEvents = 'auto';
+        }
+      }, 4000);
+    };
+
+    function openYtModal() {
+      document.getElementById('ytUrlInput').value = '';
+      document.getElementById('ytModal').style.display = 'flex';
+    }
+    function closeYtModal() { document.getElementById('ytModal').style.display = 'none'; }
+
+    function handleVideoScreenClick(event) {
+      if (
+        event.target.closest('iframe') ||
+        event.target.closest('video') ||
+        event.target.closest('#ytApiContainer') ||
+        event.target.closest('.social-fallback-card') ||
+        event.target.closest('.video-live-controls') ||
+        event.target.closest('#videoTapOverlay')
+      ) return;
+      openYtModal();
+    }
+
+    window.currentVideoShouldPlay = false;
+
+    window.clearVideoForAll = function(esAutomatico = false) {
+      window.currentVideoShouldPlay = false;
+      window.hideVideoControls();
+      window.applyVideoEmbed('');
+      if (window.FB && window.FB.actualizarVideoSala) {
+        window.FB.actualizarVideoSala('', window.myUsername, esAutomatico);
+      }
+    };
+
+    let ytApiPlayer = null;
+    let ytApiReady = false;
+    let pendingYtVideoId = null;
+
+    window.onYouTubeIframeAPIReady = function() {
+      ytApiReady = true;
+      if (pendingYtVideoId) {
+        mountYouTubeApiPlayer(pendingYtVideoId);
+        pendingYtVideoId = null;
+      }
+    };
+
+    function mountYouTubeApiPlayer(videoId) {
+      const ytContainer = document.getElementById('ytApiContainer');
+      ytContainer.style.display = 'block';
+      window.currentVideoShouldPlay = true;
+      updateMediaSessionMetadata('Video / Película en la sala', 'YouTube');
+
+      if (!ytApiReady || typeof YT === 'undefined' || !YT.Player) {
+        pendingYtVideoId = videoId;
+        ytContainer.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+        return;
+      }
+
+      if (ytApiPlayer && typeof ytApiPlayer.loadVideoById === 'function') {
+        try {
+          ytApiPlayer.loadVideoById(videoId);
+          return;
+        } catch (e) {}
+      }
+
+      ytContainer.innerHTML = '<div id="ytPlayerTarget"></div>';
+      ytApiPlayer = new YT.Player('ytPlayerTarget', {
+        width: '100%',
+        height: '100%',
+        videoId: videoId,
+        playerVars: {
+          autoplay: 1,
+          rel: 0,
+          playsinline: 1
+        },
+        events: {
+          onStateChange: function(event) {
+            if (event.data === 0) {
+              window.clearVideoForAll(true);
+            } else if (event.data === 1) {
+              window.currentVideoShouldPlay = true;
+            }
+          }
+        }
+      });
+    }
+
+    const directVideoEl = document.getElementById('directVideoPlayer');
+    directVideoEl.addEventListener('ended', () => {
+      directVideoEl.dataset.shouldPlay = 'false';
+      window.clearVideoForAll(true);
+    });
+    directVideoEl.addEventListener('pause', () => {
+      if (directVideoEl.dataset.shouldPlay === 'true' && document.hidden) {
+        setTimeout(() => {
+          if (directVideoEl.dataset.shouldPlay === 'true' && directVideoEl.paused) {
+            directVideoEl.play().catch(() => {});
+          }
+        }, 120);
+      }
+    });
+
+    window.applyVideoEmbed = function(rawUrl) {
+      const iframe = document.getElementById('ytPlayer');
+      const ytContainer = document.getElementById('ytApiContainer');
+      const videoEl = document.getElementById('directVideoPlayer');
+      const placeholder = document.getElementById('projectorPlaceholder');
+      const pill = document.getElementById('searchPill');
+      const tapOverlay = document.getElementById('videoTapOverlay');
+      const fallbackCard = document.getElementById('socialFallbackCard');
+      const fallbackTitle = document.getElementById('socialFallbackTitle');
+      const fallbackUrl = document.getElementById('socialFallbackUrl');
+      const externalLink = document.getElementById('socialExternalLink');
+
+      window.hideVideoControls();
+      iframe.style.display = 'none';
+      iframe.src = '';
+      ytContainer.style.display = 'none';
+      if (ytApiPlayer && typeof ytApiPlayer.stopVideo === 'function') {
+        try { ytApiPlayer.stopVideo(); } catch (e) {}
+      }
+      videoEl.style.display = 'none';
+      videoEl.dataset.shouldPlay = 'false';
+      videoEl.pause();
+      videoEl.removeAttribute('src');
+      fallbackCard.classList.remove('show');
+
+      if (!rawUrl || !rawUrl.trim()) {
+        window.currentVideoShouldPlay = false;
+        placeholder.style.display = 'block';
+        pill.style.display = 'flex';
+        tapOverlay.classList.remove('active');
+        tapOverlay.dataset.hasVideo = 'false';
+        return;
+      }
+
+      let cleanUrl = rawUrl.trim();
+      if (!/^https?:\/\//i.test(cleanUrl)) {
+        cleanUrl = 'https://' + cleanUrl;
+      }
+
+      placeholder.style.display = 'none';
+      pill.style.display = 'none';
+      tapOverlay.classList.add('active');
+      tapOverlay.dataset.hasVideo = 'true';
+      tapOverlay.style.pointerEvents = 'auto';
+
+      const ytMatch = cleanUrl.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([0-9A-Za-z_-]{11})/);
+      if (ytMatch && ytMatch[1]) {
+        mountYouTubeApiPlayer(ytMatch[1]);
+        return;
+      }
+
+      const twitchChan = cleanUrl.match(/twitch\.tv\/([a-zA-Z0-9_]+)\/?$/);
+      if (twitchChan && twitchChan[1] && !['videos', 'clip'].includes(twitchChan[1].toLowerCase())) {
+        const hostName = window.location.hostname || 'localhost';
+        window.currentVideoShouldPlay = true;
+        updateMediaSessionMetadata(`Twitch: ${twitchChan[1]}`, 'En vivo');
+        iframe.src = `https://player.twitch.tv/?channel=${encodeURIComponent(twitchChan[1])}&parent=${encodeURIComponent(hostName)}&autoplay=true`;
+        iframe.style.display = 'block';
+        return;
+      }
+
+      if (/\.(mp4|webm|ogg|m3u8)(\?.*)?$/i.test(cleanUrl)) {
+        window.currentVideoShouldPlay = true;
+        videoEl.dataset.shouldPlay = 'true';
+        updateMediaSessionMetadata('Película / Video en la sala', 'Reproductor directo');
+        videoEl.src = cleanUrl;
+        videoEl.style.display = 'block';
+        videoEl.play().catch(() => {});
+        return;
+      }
+
+      let redNombre = 'Red Social';
+      let iconoRed = 'fa-share-nodes';
+      if (/facebook\.com|fb\.watch/i.test(cleanUrl)) {
+        redNombre = 'Facebook';
+        iconoRed = 'fa-brands fa-facebook';
+      } else if (/instagram\.com/i.test(cleanUrl)) {
+        redNombre = 'Instagram';
+        iconoRed = 'fa-brands fa-instagram';
+      } else if (/tiktok\.com/i.test(cleanUrl)) {
+        redNombre = 'TikTok';
+        iconoRed = 'fa-brands fa-tiktok';
+      } else if (/twitter\.com|x\.com/i.test(cleanUrl)) {
+        redNombre = 'X / Twitter';
+        iconoRed = 'fa-brands fa-x-twitter';
+      }
+
+      if (/facebook\.com\/.*\/videos\/|fb\.watch\//i.test(cleanUrl)) {
+        const fbPluginUrl = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(cleanUrl)}&show_text=false&autoplay=true`;
+        iframe.src = fbPluginUrl;
+        iframe.style.display = 'block';
+        return;
+      }
+
+      fallbackTitle.innerHTML = `<i class="${iconoRed}"></i> ${redNombre}`;
+      fallbackUrl.textContent = cleanUrl;
+      externalLink.href = cleanUrl;
+      fallbackCard.classList.add('show');
+    };
+
+    function loadVideoUrl() {
+      const url = document.getElementById('ytUrlInput').value.trim();
+      if (!url) return;
+      window.applyVideoEmbed(url);
+      if (window.FB && window.FB.actualizarVideoSala) {
+        window.FB.actualizarVideoSala(url, window.myUsername, false);
+      }
+      closeYtModal();
+    }
+
+    function triggerChatImageUpload() {
+      closeDropdown();
+      const inp = document.getElementById('chatImageInput');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    }
+
+    async function handleChatImageUpload(event) {
+      const input = event.target;
+      const file = input && input.files && input.files[0];
+      try {
+        if (file) {
+          const compressedImg = await compressImageDataUrl(file, 640, 0.75);
+          if (compressedImg && window.FB && window.FB.enviarImagen) {
+            await window.FB.enviarImagen(window.myUsername, compressedImg, window.mySeat, window.myAvatarUrl, window.myBio);
+          }
+        }
+      } finally {
+        if (input) input.value = '';
+      }
+    }
+
+    window.renderSeats = function() {
+      seatsGrid.innerHTML = '';
+      for (let i = 1; i <= 8; i++) {
+        const remote = (window.remoteSeats || {})[i];
+        const isMine = (window.mySeat === i) || (remote && remote.uid === window.myUserId);
+        if (remote && remote.uid === window.myUserId) window.mySeat = i;
+
+        const occupied = isMine || !!(remote && remote.user);
+        const occUser = isMine ? window.myUsername : (remote ? remote.user : null);
+        const occAvatar = isMine ? window.myAvatarUrl : (remote ? remote.avatar : null);
+        const occBio = isMine ? window.myBio : (remote ? remote.bio : null);
+        const occUid = isMine ? window.myUserId : (remote ? remote.uid : null);
+
+        const card = document.createElement('div');
+        card.className = 'seat-card';
+        card.onclick = () => {
+          if (isMine) openProfileModal();
+          else if (occupied) openViewUserModal(occUser, occAvatar, occBio, occUid);
+          else toggleSeat(i);
+        };
+
+        let ringContent = occAvatar ? `<img src="${occAvatar}" alt="${escapeHtml(occUser)}">` : (occupied ? '<i class="fa-solid fa-user" style="color:#2ce68a;"></i>' : '<i class="fa-solid fa-couch"></i>');
+        let labelText = occupied ? `<span class="shiny-animated">${escapeHtml(occUser)}</span>` : i;
+
+        card.innerHTML = `<div class="seat-ring">${ringContent}</div><div class="seat-base">${labelText}</div>`;
+        seatsGrid.appendChild(card);
+      }
+    };
+
+    function toggleSeat(num) {
+      if (window.mySeat === num) {
+        bajarmeDeAsiento();
+      } else {
+        window.mySeat = num;
+        try { localStorage.setItem('sala_my_seat', String(num)); } catch (e) {}
+        if (window.FB) window.FB.actualizarAsientos(window.mySeat, window.myUsername, window.myAvatarUrl, window.myBio, window.myUserId, window.myUsername, 'subir');
+        window.renderSeats();
+      }
+    }
+
+    function bajarmeDeAsiento() {
+      if (!window.mySeat) return;
+      window.mySeat = null;
+      try { localStorage.removeItem('sala_my_seat'); } catch (e) {}
+      if (window.FB) window.FB.actualizarAsientos(null, window.myUsername, window.myAvatarUrl, window.myBio, window.myUserId, window.myUsername, 'bajar');
+      window.renderSeats();
+    }
+
+    function toggleVipSeatAction() {
+      if (window.mySeat) {
+        bajarmeDeAsiento();
+        return;
+      }
+      let freeSeat = 1;
+      for (let i = 1; i <= 8; i++) {
+        if (!window.remoteSeats[i]) {
+          freeSeat = i;
+          break;
+        }
+      }
+      toggleSeat(freeSeat);
+    }
+
+    function clearSeats() {
+      window.mySeat = null;
+      try { localStorage.removeItem('sala_my_seat'); } catch (e) {}
+      if (window.FB) window.FB.vaciarAsientos(window.myUsername);
+      window.renderSeats();
+    }
+
+    function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text) return;
+
+      myMsgCount++;
+      try { localStorage.setItem('sala_msg_count', myMsgCount); } catch (e) {}
+      actualizarProgresoNivel();
+
+      if (window.FB) {
+        window.FB.enviarMensaje(window.myUsername, text, window.mySeat, window.myAvatarUrl, window.myBio);
+        window.FB.actualizarEscribiendo(window.myUsername, false);
+        msgInput.value = '';
+      }
+    }
+
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+
+    async function toggleMic() {
+      const micBtn = document.getElementById('micBtn');
+      if (!isRecording) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+
+          mediaRecorder.ondataavailable = (event) => { if (event.data.size > 0) audioChunks.push(event.data); };
+          mediaRecorder.onstop = async () => {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            const reader = new FileReader();
+            reader.onloadend = async () => {
+              if (window.FB && window.FB.enviarAudio) {
+                await window.FB.enviarAudio(window.myUsername, reader.result, window.mySeat, window.myAvatarUrl, window.myBio);
+              }
+            };
+            reader.readAsDataURL(audioBlob);
+            stream.getTracks().forEach(track => track.stop());
+          };
+
+          mediaRecorder.start();
+          isRecording = true;
+          micBtn.classList.add('recording');
+        } catch (err) { alert('No se pudo acceder al micrófono.'); }
+      } else {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+        isRecording = false;
+        micBtn.classList.remove('recording');
+      }
+    }
+
+    window.addSystemMsg = function(text) {
+      const div = document.createElement('div');
+      div.className = 'msg-system';
+      div.textContent = text;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    };
+
+    function clearChat() { if (window.FB) window.FB.limpiarChat(window.myUsername); }
+
+    window.escapeHtml = function(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    };
+
+    // ================= NOTIFICACIÓN SUPERIOR & CARTELITO CP =================
+    let toastAutoHideTimer = null;
+    let ultimaNotificacionPrivada = null;
+
+    window.mostrarNotificacionPrivada = function(senderInfo, text) {
+      const toast = document.getElementById('topPrivateToast');
+      const senderEl = document.getElementById('topPrivateToastSender');
+      const textEl = document.getElementById('topPrivateToastText');
+      if (!toast || !senderEl || !textEl) return;
+
+      if (
+        document.getElementById('cpChatModal').style.display === 'flex' &&
+        window.CP &&
+        window.CP.esChatActualCon &&
+        window.CP.esChatActualCon(senderInfo.uid, senderInfo.user)
+      ) {
+        return;
+      }
+
+      ultimaNotificacionPrivada = senderInfo;
+      senderEl.textContent = `💬 Mensaje privado de ${senderInfo.user || 'Usuario'}`;
+      textEl.textContent = text || 'Nuevo mensaje';
+
+      toast.classList.add('show');
+      clearTimeout(toastAutoHideTimer);
+      toastAutoHideTimer = setTimeout(() => {
+        cerrarNotificacionPrivada();
+      }, 6000);
+    };
+
+    window.cerrarNotificacionPrivada = function() {
+      clearTimeout(toastAutoHideTimer);
+      const toast = document.getElementById('topPrivateToast');
+      if (toast) toast.classList.remove('show');
+    };
+
+    window.abrirDesdeNotificacionPrivada = function() {
+      const target = ultimaNotificacionPrivada;
+      cerrarNotificacionPrivada();
+      if (target) {
+        window.abrirChatPrivado(target.uid, target.user, target.avatar, target.bio);
+      }
+    };
+
+    // ================= CHAT PRIVADO CP (UI) =================
+    window.abrirChatPrivado = function(uid, username, avatar, bio) {
+      if (!window.CP) { window.addSystemMsg("⏳ Conectando chat privado CP..."); return; }
+      window.CP.abrir(uid, username, avatar, bio);
+      document.getElementById('cpChatModal').style.display = 'flex';
+      setTimeout(() => { const i = document.getElementById('cpMsgInput'); if (i) i.focus(); }, 150);
+    };
+    function cerrarCpChat() {
+      document.getElementById('cpChatModal').style.display = 'none';
+      if (window.CP) window.CP.cerrar();
+    }
+    function enviarMensajePrivadoUI() {
+      const inp = document.getElementById('cpMsgInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      if (window.CP) window.CP.enviar(text);
+    }
+    function limpiarChatPrivadoUI() {
+      if (window.CP && window.CP.limpiarMensajes) {
+        window.CP.limpiarMensajes();
+      }
+    }
+    function aceptarCpDesdeCartelito() {
+      if (window.CP && window.CP.aceptar) {
+        window.CP.aceptar();
+      }
+    }
+    function cerrarCartelitoCpConX() {
+      if (window.CP && window.CP.cerrarCartelito) {
+        window.CP.cerrarCartelito();
+      }
+    }
+  </script>
+
+  <!-- FIREBASE TIEMPO REAL -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, limit, startAfter, doc, setDoc, deleteDoc, getDoc, getDocs, writeBatch, increment, updateDoc, deleteField }
+      from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA6ahBrWtcop7ZEMOQbYZOvdqAzX5iwiIk",
+      authDomain: "sala-vip-javiib-2027.firebaseapp.com",
+      projectId: "sala-vip-javiib-2027",
+      storageBucket: "sala-vip-javiib-2027.firebasestorage.app",
+      messagingSenderId: "1033332887126",
+      appId: "1:1033332887126:web:b262012748e2f9d14475f7",
+      measurementId: "G-80Q33N2WX7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let miUsuario = null;
+    let miAvatarCache = null;
+    let miBioCache = '';
+    let miUidCache = '';
+    let sessionStartedAt = Date.now();
+    let chatClearTime = 0;
+    let lastClearedBy = '';
+    let heartbeatCounter = 0;
+    let heartbeatFailCount = 0;
+    let currentTrackIdLoaded = null;
+    let salidaYaRegistrada = false;
+    const seenInboxMsgIds = new Set();
+
+    // Detección rápida de caída de conexión: si pasan > 22s sin latido nuevo, el mini perfil sale
+    const STALE_TIMEOUT_MS = 22000;
+    const HEARTBEAT_INTERVAL_MS = 7000;
+
+    function reportarErrorFirebase(err) {
+      console.error("Firebase Error:", err);
+      const rawMsg = String((err && (err.code || err.message)) || '');
+      if (rawMsg.includes("Cannot read properties of null")) {
+        return;
+      }
+      if (!window._fbErrorShown) {
+        window._fbErrorShown = true;
+        window.addSystemMsg("⚠️ Aviso de red: " + (rawMsg || 'Error de conexión'));
+      }
+    }
+
+    const audioPlayer = document.getElementById('audioPlayer');
+    const floatingMp3 = document.getElementById('floatingMp3');
+
+    async function subirYTransmitirMusica(file, user) {
+      try {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        const trackId = 'trk_' + Date.now();
+        const CHUNK_SIZE = 480000;
+        const totalChunks = Math.ceil(dataUrl.length / CHUNK_SIZE);
+
+        const oldChunksSnap = await getDocs(collection(db, 'sala_audio_chunks'));
+        if (!oldChunksSnap.empty) {
+          const delBatch = writeBatch(db);
+          oldChunksSnap.forEach(d => delBatch.delete(d.ref));
+          await delBatch.commit();
+        }
+
+        for (let i = 0; i < totalChunks; i++) {
+          const part = dataUrl.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+          await setDoc(doc(db, 'sala_audio_chunks', `${trackId}_${i}`), {
+            trackId,
+            index: i,
+            data: part
+          });
+        }
+
+        await setDoc(doc(db, 'sala', 'reproductor'), {
+          trackId,
+          trackName: file.name,
+          totalChunks,
+          isPlaying: true,
+          currentTime: 0,
+          updatedBy: user,
+          timestamp: Date.now()
+        });
+
+        await registrarEventoSala(`🎵 ${user} puso música: "${file.name}"`);
+      } catch (e) {
+        reportarErrorFirebase(e);
+        document.getElementById('mp3StatusDj').textContent = '❌ Error al enviar audio';
+      }
+    }
+
+    async function detenerMusicaSala(user) {
+      try {
+        await setDoc(doc(db, 'sala', 'reproductor'), {
+          trackId: '',
+          trackName: '',
+          totalChunks: 0,
+          isPlaying: false,
+          currentTime: 0,
+          updatedBy: user,
+          timestamp: Date.now()
+        });
+        await registrarEventoSala(`⏹️ ${user} detuvo la música de la sala.`);
+      } catch (e) { reportarErrorFirebase(e); }
+    }
+
+    async function ensamblarAudioDesdeFirestore(trackId, totalChunks) {
+      const partes = [];
+      for (let i = 0; i < totalChunks; i++) {
+        const snap = await getDoc(doc(db, 'sala_audio_chunks', `${trackId}_${i}`));
+        if (snap.exists()) {
+          partes.push(snap.data().data);
+        }
+      }
+      return partes.join('');
+    }
+
+    onSnapshot(doc(db, 'sala', 'reproductor'), async (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data();
+
+      if (data.trackId && data.totalChunks > 0) {
+        floatingMp3.style.display = 'flex';
+        const trackTitle = data.trackName || 'Pista de audio';
+        const djName = data.updatedBy || 'Sala';
+        document.getElementById('mp3TrackName').textContent = trackTitle;
+        document.getElementById('mp3StatusDj').textContent = `🔊 DJ: ${djName}`;
+        audioPlayer.dataset.shouldPlay = data.isPlaying ? 'true' : 'false';
+        updateMediaSessionMetadata(trackTitle, `DJ: ${djName}`);
+
+        if (currentTrackIdLoaded !== data.trackId) {
+          currentTrackIdLoaded = data.trackId;
+          document.getElementById('mp3StatusDj').textContent = '⏳ Cargando audio en tiempo real...';
+          const fullDataUrl = await ensamblarAudioDesdeFirestore(data.trackId, data.totalChunks);
+          if (fullDataUrl && currentTrackIdLoaded === data.trackId) {
+            audioPlayer.src = fullDataUrl;
+            const elapsedSinceStart = data.isPlaying && data.timestamp ? Math.max(0, (Date.now() - data.timestamp) / 1000) : 0;
+            audioPlayer.currentTime = (data.currentTime || 0) + elapsedSinceStart;
+            document.getElementById('mp3StatusDj').textContent = `🔊 DJ: ${djName}`;
+          }
+        } else if (typeof data.currentTime === 'number' && Math.abs(audioPlayer.currentTime - data.currentTime) > 2.5) {
+          audioPlayer.currentTime = data.currentTime;
+        }
+
+        if (data.isPlaying) {
+          audioPlayer.play().catch(() => {
+            if (!document.hidden) {
+              document.getElementById('audioUnlockBanner').style.display = 'block';
+            }
+          });
+        } else {
+          audioPlayer.pause();
+          document.getElementById('audioUnlockBanner').style.display = 'none';
+        }
+      } else {
+        currentTrackIdLoaded = null;
+        floatingMp3.style.display = 'none';
+        audioPlayer.dataset.shouldPlay = 'false';
+        audioPlayer.pause();
+        audioPlayer.removeAttribute('src');
+      }
+    }, reportarErrorFirebase);
+
+    async function actualizarReproductorEstado(payload) {
+      try {
+        await setDoc(doc(db, 'sala', 'reproductor'), {
+          isPlaying: payload.isPlaying,
+          currentTime: payload.currentTime,
+          updatedBy: miUsuario,
+          timestamp: Date.now()
+        }, { merge: true });
+      } catch (e) { reportarErrorFirebase(e); }
+    }
+
+    onSnapshot(doc(db, 'sala', 'apariencia'), (snap) => {
+      if (snap.exists() && snap.data().bg) {
+        window.applyRoomBackground(snap.data().bg);
+      }
+    });
+
+    async function actualizarFondoSala(bgValue, user) {
+      try {
+        await setDoc(doc(db, 'sala', 'apariencia'), { bg: bgValue, updatedBy: user, ts: Date.now() });
+        await registrarEventoSala(`🎨 ${user} cambió el fondo de la sala.`);
+      } catch (e) { reportarErrorFirebase(e); }
+    }
+
+    let lastVideoUrlState = null;
+    onSnapshot(doc(db, 'sala', 'video'), (snap) => {
+      if (snap.exists()) {
+        const nextUrl = snap.data().url || '';
+        if (lastVideoUrlState !== nextUrl) {
+          lastVideoUrlState = nextUrl;
+          window.applyVideoEmbed(nextUrl);
+        }
+      }
+    });
+
+    async function actualizarVideoSala(url, user, esAutomatico = false) {
+      try {
+        lastVideoUrlState = url || '';
+        await setDoc(doc(db, 'sala', 'video'), { url: url || '', updatedBy: user, ts: Date.now() });
+        if (url) {
+          await registrarEventoSala(`🎬 ${user} puso un enlace en pantalla.`);
+        } else if (esAutomatico) {
+          await registrarEventoSala(`🏁 Terminó el vídeo. Pantalla lista para agregar otro enlace.`);
+        } else {
+          await registrarEventoSala(`⏹️ ${user} cerró el vídeo de la pantalla.`);
+        }
+      } catch (e) { reportarErrorFirebase(e); }
+    }
+
+    onSnapshot(doc(db, 'sala', 'chatState'), (snap) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        chatClearTime = data.clearTimestamp || 0;
+        lastClearedBy = data.clearedBy || '';
+        renderizarChatCompleto();
+      }
+    }, reportarErrorFirebase);
+
+    const MENSAJES_POR_PAGINA = 50;
+    const MENSAJES_INICIALES = 150;
+    let ultimosDocumentos = [];
+    let oldestMsgDoc = null;
+    let lastRenderedTs = 0;
+    let primeraCargaChat = true;
+    let renderTarget = null; // contenedor temporal para pintar mensajes antiguos arriba
+    const ultimasSalidasVistas = new Map(); // dedup de mensajes de salida
+
+    onSnapshot(query(collection(db, 'mensajes'), orderBy('ts', 'desc'), limit(MENSAJES_INICIALES)), (snap) => {
+      const snapDocs = snap.docs;
+      if (snapDocs.length > 0) {
+        const snapOldest = snapDocs[snapDocs.length - 1];
+        // Conservar los mensajes antiguos que el usuario ya cargo con paginacion
+        const snapOldestTs = Number(snapOldest.data().ts || 0);
+        const prevOlder = ultimosDocumentos.filter(d => Number(d.data().ts || 0) < snapOldestTs);
+        ultimosDocumentos = [...prevOlder, ...snapDocs];
+        if (!oldestMsgDoc || Number(oldestMsgDoc.data().ts || 0) > snapOldestTs) {
+          oldestMsgDoc = prevOlder.length > 0 ? prevOlder[0] : snapOldest;
+        }
+      }
+      if (primeraCargaChat) {
+        primeraCargaChat = false;
+        renderizarChatCompleto();
+      } else {
+        renderizarMensajesNuevos();
+      }
+    }, reportarErrorFirebase);
+
+    function usuarioSigueEnSala(uid, user) {
+      if (uid && conectadosCache.some(c => c.uid === uid)) return true;
+      if (user && conectadosCache.some(c => c.user === user)) return true;
+      if (window.remoteSeats) {
+        for (const k in window.remoteSeats) {
+          const s = window.remoteSeats[k];
+          if (s && ((uid && s.uid === uid) || (user && s.user === user))) return true;
+        }
+      }
+      return false;
+    }
+
+        function procesarYMensaje(m) {
+      const tsNum = Number(m.ts || 0);
+      if (tsNum <= chatClearTime) return;
+      if (tsNum > lastRenderedTs) lastRenderedTs = tsNum;
+      if (m.tipo === 'bienvenida') {
+        pintarBienvenida(m.user || 'Usuario');
+      } else if (m.tipo === 'salida') {
+        const salidaKey = m.uid || m.user || '';
+        const esReciente = (Date.now() - tsNum) < 15000;
+        if (esReciente && usuarioSigueEnSala(m.uid, m.user)) return;
+        const prevTs = ultimasSalidasVistas.get(salidaKey) || 0;
+        if (prevTs !== 0 && Math.abs(tsNum - prevTs) < 20000) return;
+        ultimasSalidasVistas.set(salidaKey, tsNum);
+        pintarSalida(m.user || 'Usuario');
+      } else if (m.tipo === 'evento') {
+        pintarEvento(m.text || '');
+      } else {
+        pintarMensajeChat(m);
+      }
+    }
+
+    function renderizarChatCompleto() {
+      const chatBox = document.getElementById('chatMessages');
+      chatBox.innerHTML = '';
+      lastRenderedTs = 0;
+      ultimasSalidasVistas.clear();
+      if (chatClearTime > 0) {
+        const div = document.createElement('div');
+        div.className = 'msg-clear';
+        div.innerHTML = `🧹 <span class="shiny-celeste-animated">${window.escapeHtml(lastClearedBy || 'Alguien')}</span> limpió el chat.`;
+        chatBox.appendChild(div);
+      }
+      const docsOrdenados = ultimosDocumentos.slice().reverse();
+      docsOrdenados.forEach((d) => procesarYMensaje(d.data() || {}));
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // Dibuja SOLO los mensajes nuevos (los que aun no se pintaron). Ligero y en tiempo real.
+    function renderizarMensajesNuevos() {
+      const docsOrdenados = ultimosDocumentos.slice().reverse();
+      let huboNuevos = false;
+      docsOrdenados.forEach((d) => {
+        const m = d.data() || {};
+        const tsNum = Number(m.ts || 0);
+        if (tsNum <= lastRenderedTs) return;
+        if (tsNum <= chatClearTime) { if (tsNum > lastRenderedTs) lastRenderedTs = tsNum; return; }
+        procesarYMensaje(m);
+        huboNuevos = true;
+      });
+      if (huboNuevos) {
+        const chatBox = document.getElementById('chatMessages');
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    }
+
+    function renderLoadOlderButton() {
+      // Eliminado: no mostrar botón de cargar mensajes antiguos
+    }
+
+    // Paginacion: lee 50 mensajes mas antiguos SIN volver a descargar todo el chat.
+    async function cargarMensajesAnteriores() {
+      const btn = document.getElementById('loadOlderBtn');
+      if (!btn || btn.disabled || !oldestMsgDoc) return;
+      btn.textContent = '⏳ Cargando...';
+      try {
+        const qOlder = query(
+          collection(db, 'mensajes'),
+          orderBy('ts', 'desc'),
+          limit(MENSAJES_POR_PAGINA),
+          startAfter(oldestMsgDoc)
+        );
+        const snap = await getDocs(qOlder);
+        if (snap.empty) {
+          btn.textContent = '— Inicio del chat —';
+          btn.disabled = true;
+          btn.style.opacity = '0.6';
+          return;
+        }
+        const olderDesc = snap.docs;
+        const olderAsc = olderDesc.slice().reverse();
+        oldestMsgDoc = olderDesc[olderDesc.length - 1];
+        ultimosDocumentos = [...olderAsc, ...ultimosDocumentos];
+
+        // Pintar los antiguos arriba, sin tocar lo que ya esta en pantalla
+        const chatBox = document.getElementById('chatMessages');
+        const tmp = document.createElement('div');
+        renderTarget = tmp;
+        olderAsc.forEach((d) => procesarYMensaje(d.data() || {}));
+        renderTarget = null;
+        const refNode = btn.nextSibling;
+        while (tmp.firstChild) chatBox.insertBefore(tmp.firstChild, refNode);
+
+        if (olderDesc.length < MENSAJES_POR_PAGINA) {
+          btn.textContent = '— Inicio del chat —';
+          btn.disabled = true;
+          btn.style.opacity = '0.6';
+        } else {
+          btn.textContent = '📜 Cargar mensajes anteriores';
+        }
+      } catch (e) {
+        reportarErrorFirebase(e);
+        btn.textContent = '📜 Cargar mensajes anteriores';
+      }
+    }
+
+    function avatarHTML(user, avatar) {
+      return avatar ? `<img src="${avatar}" alt="${window.escapeHtml(user || 'Usuario')}">` : '<i class="fa-solid fa-user"></i>';
+    }
+
+    function pintarMensajeChat(m) {
+      const chatBox = renderTarget || document.getElementById('chatMessages');
+      const autor = m.user || 'Usuario';
+      const horaStr = window.formatMessageTime(m.ts);
+      const div = document.createElement('div');
+      div.className = 'msg-item';
+      div.onclick = () => openViewUserModal(autor, m.avatar || '', m.bio || '', m.uid || autor);
+
+      let contentHTML = '';
+      if (m.tipo === 'imagen' && m.imgUrl) {
+        contentHTML = `<img src="${m.imgUrl}" alt="Foto" onclick="event.stopPropagation(); openImageViewer('${m.imgUrl}')">`;
+      } else if (m.tipo === 'audio' && m.audioUrl) {
+        contentHTML = `<audio controls preload="metadata" src="${m.audioUrl}"></audio>`;
+      } else {
+        contentHTML = `<div>${window.escapeHtml(m.text || '')}</div>`;
+      }
+
+      div.innerHTML = `
+        <div class="msg-avatar">${avatarHTML(autor, m.avatar)}</div>
+        <div class="msg-bubble">
+          <div class="msg-author shiny-animated">${window.escapeHtml(autor)}</div>
+          ${contentHTML}
+          <div class="msg-time">${window.escapeHtml(horaStr)}</div>
+        </div>
+      `;
+      chatBox.appendChild(div);
+    }
+
+    function pintarBienvenida(user) {
+      const chatBox = renderTarget || document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'welcome-banner';
+      div.innerHTML = `
+        <i class="fa-solid fa-crown welcome-crown"></i>
+        <span>¡Bienvenido/a <span class="welcome-user">${window.escapeHtml(user)}</span> a la sala!</span>
+        <span class="welcome-tag">VIP</span>
+      `;
+      chatBox.appendChild(div);
+    }
+
+    function pintarSalida(user) {
+      const chatBox = renderTarget || document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'msg-exit-banner';
+      div.innerHTML = `🚪 <span style="font-weight:800; color:#ff6b6b;">${window.escapeHtml(user)}</span> salió de la sala`;
+      chatBox.appendChild(div);
+    }
+
+    function pintarEvento(text) {
+      const chatBox = renderTarget || document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'msg-system';
+      div.textContent = text;
+      chatBox.appendChild(div);
+    }
+
+    async function registrarEventoSala(text) {
+      try { await addDoc(collection(db, 'mensajes'), { tipo: 'evento', text, ts: Date.now() }); } catch (e) {}
+    }
+
+    async function enviarMensaje(user, text, seat, avatar, bio) {
+      try { await addDoc(collection(db, 'mensajes'), { tipo: 'msg', user, uid: miUidCache, text, seat: seat || null, avatar: avatar || null, bio: bio || '', ts: Date.now() }); } catch (e) { reportarErrorFirebase(e); }
+    }
+    async function enviarImagen(user, imgUrl, seat, avatar, bio) {
+      try { await addDoc(collection(db, 'mensajes'), { tipo: 'imagen', user, uid: miUidCache, imgUrl, seat: seat || null, avatar: avatar || null, bio: bio || '', ts: Date.now() }); } catch (e) { reportarErrorFirebase(e); }
+    }
+    async function enviarAudio(user, audioUrl, seat, avatar, bio) {
+      if (!audioUrl) return;
+      try { await addDoc(collection(db, 'mensajes'), { tipo: 'audio', user, uid: miUidCache, audioUrl, seat: seat || null, avatar: avatar || null, bio: bio || '', ts: Date.now() }); } catch (e) { reportarErrorFirebase(e); }
+    }
+    async function registrarEntrada(user, uid) {
+      try { await addDoc(collection(db, 'mensajes'), { tipo: 'bienvenida', user, uid: uid || miUidCache || '', ts: Date.now() }); } catch (e) {}
+    }
+    async function registrarSalida(user, uid) {
+      if (!user) return;
+      try { await addDoc(collection(db, 'mensajes'), { tipo: 'salida', user, uid: uid || miUidCache || '', ts: Date.now() }); } catch (e) {}
+    }
+    async function limpiarChat(user) {
+      try { await setDoc(doc(db, 'sala', 'chatState'), { clearTimestamp: Date.now(), clearedBy: user }); } catch (e) { reportarErrorFirebase(e); }
+    }
+
+    const localSeenMap = new Map();
+    let conectadosCache = [];
+    let rawConectadosDocs = [];
+    let currentActivosMap = new Map();
+
+    async function limpiarPresenciaCaidaEnFirestore(staleUsers) {
+      if (!staleUsers || staleUsers.length === 0) return;
+      for (const st of staleUsers) {
+        if (st.docId) {
+          deleteDoc(doc(db, 'conectados', st.docId)).catch(() => {});
+        }
+        // La persona perdio conexion: se registra su salida de sala para que todos lo sepan
+        if (st.user && !st._salidaRegistrada) {
+          st._salidaRegistrada = true;
+          registrarSalida(st.user, st.uid).catch(() => {});
+        }
+        // REGLA 24/7: NUNCA se borra la butaca aqui. Aunque el mini perfil (conectados)
+        // desaparezca por caida de conexion, el perfil permanece sentado permanentemente.
+      }
+    }
+
+    function renderTopStrip() {
+      const strip = document.getElementById('topLeftAvatarsStrip');
+      if (!strip) return;
+
+      const users = conectadosCache;
+      if (users.length === 0) {
+        strip.innerHTML = `<div class="top-mini-avatar" onclick="openProfileModal()"><i class="fa-solid fa-user"></i></div>`;
+        return;
+      }
+
+      strip.innerHTML = users.map(c => {
+        const nombre = c.user || 'Usuario';
+        const docKey = c.docId || c.uid || nombre;
+        const avatarContent = c.avatar
+          ? `<img src="${c.avatar}" alt="${window.escapeHtml(nombre)}">`
+          : `<i class="fa-solid fa-user"></i>`;
+        return `<div class="top-mini-avatar" title="${window.escapeHtml(nombre)}" onclick="openViewUserModal('${encodeURIComponent(nombre)}', '${encodeURIComponent(c.avatar || '')}', '${encodeURIComponent(c.bio || '')}', '${encodeURIComponent(c.uid || '')}', '${encodeURIComponent(docKey)}')">${avatarContent}</div>`;
+      }).join('');
+    }
+
+    function syncPresenceUI(activosMap) {
+      currentActivosMap = activosMap;
+      conectadosCache = Array.from(activosMap.values());
+      const total = conectadosCache.length;
+
+      document.getElementById('onlineCount').textContent = total;
+      document.getElementById('menuCount').textContent = total;
+      document.getElementById('sheetOnlineCount').textContent = total;
+
+      renderTopStrip();
+
+      if (document.getElementById('connectedModal').classList.contains('show')) {
+        window.renderConnectedUsersList();
+      }
+    }
+
+    function procesarConectadosSnapshot() {
+      const activosMap = new Map();
+      const byNameMap = new Map();
+      const staleToPurge = [];
+      const nowLocal = Date.now();
+      const myKey = window.myUserId || miUidCache || miUsuario;
+
+      rawConectadosDocs.forEach((data) => {
+        const docId = data.id;
+        const key = data.uid || docId;
+        const docTs = Number(data.ts || 0);
+        const pingVal = data.ping !== undefined ? data.ping : docTs;
+
+        if (miUsuario && (key === myKey || docId === myKey)) {
+          if (docId !== myKey) {
+            deleteDoc(doc(db, 'conectados', docId)).catch(() => {});
+            return;
+          }
+          localSeenMap.set(key, { ping: pingVal, seenAt: nowLocal, docTs });
+          activosMap.set(key, {
+            user: miUsuario || data.user,
+            avatar: miAvatarCache !== null ? miAvatarCache : (data.avatar || null),
+            bio: miBioCache || data.bio || '',
+            uid: myKey,
+            docId,
+            seat: window.mySeat,
+            ts: docTs || nowLocal
+          });
+          return;
+        }
+
+        const prev = localSeenMap.get(key);
+        const tsChanged = !prev || (docTs > 0 && docTs !== prev.docTs) || pingVal !== prev.ping;
+        if (tsChanged) {
+          localSeenMap.set(key, { ping: pingVal, seenAt: nowLocal, docTs });
+        }
+
+        const entry = localSeenMap.get(key);
+        const elapsedSinceUpdate = nowLocal - entry.seenAt;
+        const docAge = docTs > 0 ? (nowLocal - docTs) : 0;
+
+        if (elapsedSinceUpdate <= STALE_TIMEOUT_MS && docAge <= (STALE_TIMEOUT_MS + 15000)) {
+          const item = { ...data, uid: key, docId };
+          const normName = (item.user || '').trim().toLowerCase();
+          if (normName) {
+            const existingSameName = byNameMap.get(normName);
+            if (!existingSameName || Number(existingSameName.ts || 0) <= Number(item.ts || 0)) {
+              byNameMap.set(normName, item);
+            }
+          } else {
+            activosMap.set(key, item);
+          }
+        } else {
+          localSeenMap.delete(key);
+          staleToPurge.push({ docId, uid: key, user: data.user || '' });
+        }
+      });
+
+      byNameMap.forEach((item) => {
+        const k = item.uid || item.docId;
+        activosMap.set(k, item);
+      });
+
+      syncPresenceUI(activosMap);
+      if (staleToPurge.length > 0 && miUsuario) {
+        limpiarPresenciaCaidaEnFirestore(staleToPurge);
+      }
+    }
+
+    onSnapshot(collection(db, 'conectados'), (snap) => {
+      rawConectadosDocs = [];
+      snap.forEach((d) => {
+        rawConectadosDocs.push({ id: d.id, ...d.data() });
+      });
+      procesarConectadosSnapshot();
+    }, reportarErrorFirebase);
+
+    // Vigilancia periódica para expulsar de la vista y de Firestore a quien pierda conexión
+    setInterval(() => {
+      if (rawConectadosDocs.length > 0) {
+        procesarConectadosSnapshot();
+      }
+    }, 4000);
+
+    onSnapshot(doc(db, 'sala', 'expulsiones'), async (snap) => {
+      if (!snap.exists()) return;
+      const exp = snap.data();
+      const myKey = window.myUserId || miUidCache || miUsuario;
+      if (!myKey || !miUsuario) return;
+
+      const matchUid = exp.targetUid && exp.targetUid === myKey;
+      const matchDoc = exp.targetDocId && exp.targetDocId === myKey;
+      const matchUser = exp.targetUser && exp.targetUser.toLowerCase() === miUsuario.toLowerCase() && exp.actor !== miUsuario;
+
+      if (matchUid || matchDoc || matchUser) {
+        clearInterval(heartbeatInterval);
+        miUsuario = null;
+        window.mySeat = null;
+        try { await deleteDoc(doc(db, 'conectados', myKey)); } catch (e) {}
+        window.renderSeats();
+        renderTopStrip();
+        window.addSystemMsg(`🚫 Fuiste expulsado de la sala por ${exp.actor || 'un usuario'}.`);
+      }
+    });
+
+    async function expulsarUsuario({ uid, user, docId, actor }) {
+      const targetUser = (user || 'Usuario').trim();
+      const targetUid = (uid || '').trim();
+      const targetDocId = (docId || '').trim();
+      const actorName = (actor || miUsuario || 'Alguien').trim();
+
+      try {
+        const idsToDelete = new Set([targetDocId, targetUid].filter(Boolean));
+        rawConectadosDocs.forEach((d) => {
+          const sameUid = targetUid && d.uid === targetUid;
+          const sameId = targetDocId && d.id === targetDocId;
+          const sameName = targetUser && (d.user || '').trim().toLowerCase() === targetUser.toLowerCase();
+          if (sameUid || sameId || sameName) {
+            idsToDelete.add(d.id);
+          }
+        });
+
+        for (const id of idsToDelete) {
+          localSeenMap.delete(id);
+          try { await deleteDoc(doc(db, 'conectados', id)); } catch (e) {}
+        }
+
+        // NOTA: No se borra el asiento al expulsar. El perfil se mantiene en la butaca.
+
+        await setDoc(doc(db, 'sala', 'expulsiones'), {
+          targetUid,
+          targetDocId,
+          targetUser,
+          actor: actorName,
+          ts: Date.now()
+        });
+
+        await registrarSalida(targetUser, targetUid);
+        await registrarEventoSala(`🚫 ${actorName} expulsó a ${targetUser} de la sala.`);
+      } catch (e) {
+        reportarErrorFirebase(e);
+      }
+    }
+
+    let heartbeatInterval = null;
+
+    function iniciarHeartbeat() {
+      clearInterval(heartbeatInterval);
+      heartbeatInterval = setInterval(async () => {
+        if (!miUsuario) return;
+        heartbeatCounter++;
+        const docId = miUidCache || miUsuario;
+        const nowTs = Date.now();
+        localSeenMap.set(docId, { ping: heartbeatCounter, seenAt: nowTs, docTs: nowTs });
+        try {
+          await setDoc(doc(db, 'conectados', docId), {
+            user: miUsuario,
+            avatar: miAvatarCache,
+            bio: miBioCache,
+            uid: docId,
+            sessionId: sessionStartedAt,
+            seat: window.mySeat,
+            ping: heartbeatCounter,
+            ts: nowTs
+          });
+          heartbeatFailCount = 0;
+        } catch (e) {
+          heartbeatFailCount++;
+          if (heartbeatFailCount >= 3) {
+            perderConexionYSalir();
+          }
+        }
+      }, HEARTBEAT_INTERVAL_MS);
+    }
+
+    async function perderConexionYSalir() {
+      clearInterval(heartbeatInterval);
+      heartbeatFailCount = 0;
+      if (window.addSystemMsg) window.addSystemMsg('\u{1F4E1} Perdiste la conexion. Saliste de la sala automaticamente.');
+      await salirDeSala();
+      if (typeof exitRoom === 'function') {
+        try { exitRoom(); } catch (e) {}
+      }
+    }
+
+    async function actualizarPerfil(user, avatar, bio, uid) {
+      miUsuario = user;
+      miAvatarCache = avatar;
+      miBioCache = bio;
+      miUidCache = uid;
+      heartbeatCounter++;
+      const docId = uid || user;
+      const nowTs = Date.now();
+      localSeenMap.set(docId, { ping: heartbeatCounter, seenAt: nowTs, docTs: nowTs });
+      try {
+        await setDoc(doc(db, 'conectados', docId), {
+          user,
+          avatar,
+          bio,
+          uid: docId,
+          sessionId: sessionStartedAt,
+          seat: window.mySeat,
+          ping: heartbeatCounter,
+          ts: nowTs
+        }, { merge: true });
+      } catch (e) { reportarErrorFirebase(e); }
+      renderTopStrip();
+    }
+
+    let inboxUnsubUid = null;
+    let inboxUnsubName = null;
+
+    function procesarSnapshotInbox(snap, myKey, myNormName, isFirstRef) {
+      if (!isFirstRef.done) {
+        isFirstRef.done = true;
+        snap.docs.forEach((d) => seenInboxMsgIds.add(d.id));
+        return;
+      }
+
+      snap.docChanges().forEach((change) => {
+        if (change.type === 'added' && !seenInboxMsgIds.has(change.doc.id)) {
+          seenInboxMsgIds.add(change.doc.id);
+          const av = change.doc.data();
+          const fromNorm = (av && av.from ? String(av.from).trim().toLowerCase() : '');
+          if (av && av.fromUid !== myKey && fromNorm !== myNormName) {
+            window.mostrarNotificacionPrivada(
+              {
+                uid: av.fromUid || av.from,
+                user: av.from || 'Usuario',
+                avatar: av.avatar || null,
+                bio: av.bio || ''
+              },
+              av.text || 'Nuevo mensaje privado'
+            );
+          }
+        }
+      });
+    }
+
+    function iniciarEscuchaNotificacionesPrivadas(myKey, myUsername) {
+      if (inboxUnsubUid) { inboxUnsubUid(); inboxUnsubUid = null; }
+      if (inboxUnsubName) { inboxUnsubName(); inboxUnsubName = null; }
+      seenInboxMsgIds.clear();
+
+      const myNormName = String(myUsername || '').trim().toLowerCase();
+      const stateUid = { done: false };
+      const stateName = { done: false };
+
+      inboxUnsubUid = onSnapshot(
+        collection(db, 'sala_inbox_privado', myKey, 'avisos'),
+        (snap) => procesarSnapshotInbox(snap, myKey, myNormName, stateUid),
+        reportarErrorFirebase
+      );
+
+      if (myNormName && myNormName !== myKey.toLowerCase()) {
+        inboxUnsubName = onSnapshot(
+          collection(db, 'sala_inbox_privado', 'name_' + myNormName, 'avisos'),
+          (snap) => procesarSnapshotInbox(snap, myKey, myNormName, stateName),
+          reportarErrorFirebase
+        );
+      }
+    }
+
+    async function conectar(user, avatar, bio, uid) {
+      window._fbErrorShown = false;
+      miUsuario = user;
+      miAvatarCache = avatar;
+      miBioCache = bio;
+      miUidCache = uid;
+      sessionStartedAt = Date.now();
+      salidaYaRegistrada = false;
+      heartbeatCounter++;
+      const docId = uid || user;
+      const nowTs = Date.now();
+      localSeenMap.set(docId, { ping: heartbeatCounter, seenAt: nowTs, docTs: nowTs });
+
+      try {
+        for (const oldDoc of rawConectadosDocs) {
+          const sameName = (oldDoc.user || '').trim().toLowerCase() === String(user || '').trim().toLowerCase();
+          if (sameName && oldDoc.id !== docId) {
+            localSeenMap.delete(oldDoc.id);
+            await deleteDoc(doc(db, 'conectados', oldDoc.id)).catch(() => {});
+          }
+        }
+
+        await setDoc(doc(db, 'conectados', docId), {
+          user,
+          avatar,
+          bio,
+          uid: docId,
+          sessionId: sessionStartedAt,
+          seat: window.mySeat,
+          ping: heartbeatCounter,
+          ts: nowTs
+        });
+        await registrarEntrada(user, docId);
+        iniciarEscuchaNotificacionesPrivadas(docId, user);
+        iniciarHeartbeat();
+        renderTopStrip();
+      } catch (e) {
+        reportarErrorFirebase(e);
+      }
+    }
+
+    async function salirDeSala() {
+      clearInterval(heartbeatInterval);
+      if (inboxUnsubUid) { inboxUnsubUid(); inboxUnsubUid = null; }
+      if (inboxUnsubName) { inboxUnsubName(); inboxUnsubName = null; }
+      const userToExit = miUsuario || window.myUsername;
+      const docId = miUidCache || window.myUserId || userToExit;
+
+      // REGLA 24/7: salir de la sala NO baja a la persona de su butaca.
+      // Su perfil queda guardado en Firestore (sala/asientos) permanentemente.
+      persistirMiAsientoLocal();
+
+      miUsuario = null;
+      if (docId) {
+        localSeenMap.delete(docId);
+        try {
+          await deleteDoc(doc(db, 'conectados', docId));
+        } catch (e) {}
+      }
+      if (userToExit && !salidaYaRegistrada) {
+        salidaYaRegistrada = true;
+        await registrarSalida(userToExit, docId);
+      }
+      renderTopStrip();
+    }
+
+    function salirDeSalaUnload() {
+      if (!miUsuario) return;
+      const userToExit = miUsuario;
+      const docId = miUidCache || miUsuario;
+      // REGLA 24/7: al cerrar la pestana/app NO se borra la butaca. El perfil queda en su asiento.
+      persistirMiAsientoLocal();
+      miUsuario = null;
+      localSeenMap.delete(docId);
+      try {
+        deleteDoc(doc(db, 'conectados', docId));
+        if (!salidaYaRegistrada) {
+          salidaYaRegistrada = true;
+          registrarSalida(userToExit, docId);
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener('beforeunload', salirDeSalaUnload);
+    window.addEventListener('pagehide', salirDeSalaUnload);
+
+    function listaConectados() { return conectadosCache; }
+
+    onSnapshot(doc(db, 'sala', 'escribiendo'), (snap) => {
+      const typingBar = document.getElementById('typingBar');
+      if (snap.exists()) {
+        const data = snap.data();
+        const activeTypers = Object.entries(data).filter(([user, info]) => info && info.typing && user !== miUsuario && (Date.now() - Number(info.ts || 0)) < 5000);
+        if (activeTypers.length > 0) {
+          const names = activeTypers.map(([user]) => user).join(', ');
+          document.getElementById('typingUserName').textContent = names;
+          typingBar.style.display = 'flex';
+        } else {
+          typingBar.style.display = 'none';
+        }
+      } else {
+        typingBar.style.display = 'none';
+      }
+    });
+
+    async function actualizarEscribiendo(user, isTyping) {
+      if (!user) return;
+      try {
+        await setDoc(doc(db, 'sala', 'escribiendo'), {
+          [user]: { typing: isTyping, ts: Date.now() }
+        }, { merge: true });
+      } catch (e) {}
+    }
+
+    onSnapshot(doc(db, 'sala', 'asientos'), (snap) => {
+      window.remoteSeats = snap.exists() ? (snap.data().mapa || {}) : {};
+
+      let miSillaActual = null;
+      for (const k in window.remoteSeats) {
+        if (window.remoteSeats[k] && window.remoteSeats[k].uid === window.myUserId) {
+          miSillaActual = Number(k);
+          break;
+        }
+      }
+      // LA REGLA 24/7: la butaca manda. Si el mapa tiene tu perfil, tu asiento se restaura
+      // aunque hayas cerrado la app, perdido conexion o salido de la sala.
+      window.mySeat = miSillaActual;
+      persistirMiAsientoLocal();
+
+      window.renderSeats();
+      if (document.getElementById('connectedModal').classList.contains('show')) {
+        window.renderConnectedUsersList();
+      }
+    }, reportarErrorFirebase);
+
+    // ================= ASIENTOS PERMANENTES 24/7 =================
+    // REGLA DE ORO: nadie quita a nadie de su butaca, salvo que la persona se mueva a OTRA
+    // butaca o que se use la accion manual "Vaciar Recinto". Perder conexion, salir de la
+    // sala o ser expulsado NUNCA borra el asiento: el perfil permanece en la butaca 24/7.
+    function persistirMiAsientoLocal() {
+      try {
+        if (window.mySeat) localStorage.setItem('sala_my_seat', String(window.mySeat));
+        else localStorage.removeItem('sala_my_seat');
+      } catch (e) {}
+    }
+
+    async function actualizarAsientos(seatNum, user, avatar, bio, uid, actorName = null, accion = null) {
+      const targetUid = uid || miUidCache || user;
+      try {
+        const ref = doc(db, 'sala', 'asientos');
+        const snap = await getDoc(ref);
+
+        // 1) Quitamos al usuario SOLO de las butacas donde EL ya estaba (nunca tocamos a los demas)
+        const updates = {};
+        if (snap.exists()) {
+          const mapa = snap.data().mapa || {};
+          for (const k in mapa) {
+            const ocupante = mapa[k];
+            if (ocupante && (ocupante.uid === targetUid || ocupante.user === user)) {
+              updates[`mapa.${k}`] = deleteField();
+            }
+          }
+        }
+
+        // 2) Lo sentamos en su nueva butaca (si aplica)
+        if (seatNum) {
+          updates[`mapa.${seatNum}`] = { user, avatar: avatar || null, bio: bio || '', uid: targetUid };
+        }
+
+        // 3) Guardamos SOLO los cambios de ESTE asiento, de forma atomica: asi dos personas
+        //    que se sientan al mismo tiempo no se pisen ni se borren la butaca entre ellas.
+        if (Object.keys(updates).length > 0) {
+          if (snap.exists()) {
+            await updateDoc(ref, updates);
+          } else {
+            const mapaInicial = {};
+            if (seatNum) mapaInicial[seatNum] = updates[`mapa.${seatNum}`];
+            await setDoc(ref, { mapa: mapaInicial });
+          }
+        }
+
+        if (targetUid === (window.myUserId || miUidCache)) {
+          window.mySeat = seatNum || null;
+          persistirMiAsientoLocal();
+          window.renderSeats();
+        }
+
+        if (accion === 'subir' && seatNum) {
+          const msg = (actorName && actorName !== user)
+            ? `🪑 ${actorName} subió a ${user} a la butaca #${seatNum}.`
+            : `🪑 ${user} subió a la butaca #${seatNum}.`;
+          await registrarEventoSala(msg);
+        } else if (accion === 'bajar') {
+          const msg = (actorName && actorName !== user)
+            ? `⬇️ ${actorName} bajó a ${user} de las butacas.`
+            : `⬇️ ${user} bajó de su butaca.`;
+          await registrarEventoSala(msg);
+        }
+      } catch (e) {
+        reportarErrorFirebase(e);
+      }
+    }
+
+    async function vaciarAsientos(user) {
+      // Seguridad: vaciar es la UNICA forma de quitar perfiles de las butacas.
+      const ok = confirm('¿Vaciar TODOS los asientos? Los perfiles dejarán de mostrarse en las butacas.');
+      if (!ok) return;
+      try {
+        localStorage.removeItem('sala_my_seat');
+        await setDoc(doc(db, 'sala', 'asientos'), { mapa: {} });
+        await registrarEventoSala(`🧹 ${user || 'Alguien'} vació todas las butacas de la sala.`);
+      } catch (e) { reportarErrorFirebase(e); }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && miUsuario) {
+        heartbeatCounter++;
+        const docId = miUidCache || miUsuario;
+        const nowTs = Date.now();
+        localSeenMap.set(docId, { ping: heartbeatCounter, seenAt: nowTs, docTs: nowTs });
+        setDoc(doc(db, 'conectados', docId), {
+          user: miUsuario,
+          avatar: miAvatarCache,
+          bio: miBioCache,
+          uid: docId,
+          sessionId: sessionStartedAt,
+          seat: window.mySeat,
+          ping: heartbeatCounter,
+          ts: nowTs
+        }).catch(() => {});
+      }
+    });
+
+    // ================= CHAT PRIVADO CP + LIMPIADOR + ESTADO UNIDO EN AMBOS LADOS =================
+    const CP_POINTS_PER_MSG = 25;
+    const CP_UNIDOS_POINTS = 1000;
+    const CP_MAX_POINTS = 2000;
+
+    let cpUnsubMsgs = null;
+    let cpUnsubMeta = null;
+    let cpPairKey = null;
+    let cpPartner = null;
+    let cpCount = 0;
+    let cpUnidos = false;
+    let cpMilestone2000 = false;
+    let cpAceptado = false;
+    let cpCartelitoCerradoPorX = false;
+    let cpClearedAfterTs = 0;
+
+    function resolveCanonicalPairKey(uidA, nameA, uidB, nameB) {
+      const cleanNameA = String(nameA || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+      const cleanNameB = String(nameB || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+
+      if (cleanNameA && cleanNameB && cleanNameA !== cleanNameB) {
+        return 'cp_pair_' + [cleanNameA, cleanNameB].sort().join('__');
+      }
+
+      const idA = String(uidA || cleanNameA || 'a').trim().toLowerCase();
+      const idB = String(uidB || cleanNameB || 'b').trim().toLowerCase();
+      return 'cp_uid_' + [idA, idB].sort().join('__');
+    }
+
+    function actualizarVisibilidadCartelitoCp() {
+      const acceptBanner = document.getElementById('cpAcceptBanner');
+      const acceptPartnerName = document.getElementById('cpAcceptPartnerName');
+      if (!acceptBanner) return;
+
+      if (acceptPartnerName && cpPartner) {
+        acceptPartnerName.textContent = cpPartner.user || 'tu pareja';
+      }
+
+      const mostrar = !cpAceptado && !cpUnidos && !cpCartelitoCerradoPorX && !!cpPairKey;
+      acceptBanner.classList.toggle('show', mostrar);
+    }
+
+    function pintarCpMeta(data) {
+      cpCount = (data && data.count) || 0;
+      cpUnidos = !!(data && data.unidos) || cpCount >= CP_UNIDOS_POINTS;
+      cpMilestone2000 = !!(data && data.milestone2000) || cpCount >= CP_MAX_POINTS;
+      cpClearedAfterTs = Number((data && data.clearedAfterTs) || 0);
+
+      const myKey = window.myUserId || miUidCache || miUsuario;
+      const myNormName = String(miUsuario || window.myUsername || '').trim().toLowerCase();
+      const acceptedByMap = (data && data.acceptedBy) || {};
+      cpAceptado = !!(
+        cpUnidos ||
+        (myKey && acceptedByMap[myKey]) ||
+        (myNormName && acceptedByMap[myNormName])
+      );
+
+      const pct = Math.min(100, Math.round((cpCount / CP_MAX_POINTS) * 100));
+      const counterEl = document.getElementById('cpCounterText');
+      const fillEl = document.getElementById('cpProgressFill');
+      const bannerEl = document.getElementById('cpUnidosBanner');
+      const banner2000El = document.getElementById('cpMilestone2000Banner');
+      if (counterEl) counterEl.textContent = `Puntos juntos: ${cpCount} / ${CP_MAX_POINTS} (+${CP_POINTS_PER_MSG} por mensaje)`;
+      if (fillEl) fillEl.style.width = pct + '%';
+      if (bannerEl) bannerEl.classList.toggle('show', cpUnidos);
+      if (banner2000El) banner2000El.classList.toggle('show', cpMilestone2000);
+
+      actualizarVisibilidadCartelitoCp();
+
+      const myCard = document.getElementById('myProfileModalCard');
+      const partnerBox = document.getElementById('cpPartnerAvatarBox');
+      const myPhoto = window.myAvatarUrl || buscarAvatarEnSala(window.myUserId, window.myUsername);
+      if (cpUnidos) {
+        const partnerPhoto = (cpPartner && cpPartner.avatar) || buscarAvatarEnSala(cpPartner && cpPartner.uid, cpPartner && cpPartner.user);
+        resetCpVisualState(myCard, partnerBox, true, partnerPhoto || myPhoto, (cpPartner && cpPartner.user) || 'Pareja');
+      } else {
+        myCard.classList.remove('cp-unidos');
+        if (partnerBox) {
+          partnerBox.innerHTML = myPhoto ? `<img src="${myPhoto}" alt="Tú">` : '<i class="fa-solid fa-user"></i>';
+        }
+      }
+    }
+
+    async function aceptarCpPareja() {
+      if (!cpPairKey || !cpPartner) return;
+      const myKey = window.myUserId || miUidCache || miUsuario;
+      const senderName = miUsuario || window.myUsername;
+      const myNormName = String(senderName || '').trim().toLowerCase();
+      cpAceptado = true;
+      cpCartelitoCerradoPorX = true;
+      actualizarVisibilidadCartelitoCp();
+      try {
+        await setDoc(doc(db, 'sala_cp_meta', cpPairKey), {
+          acceptedBy: {
+            [myKey]: true,
+            ...(myNormName ? { [myNormName]: true } : {})
+          },
+          ts: Date.now()
+        }, { merge: true });
+        await addDoc(collection(db, 'sala_privado', cpPairKey, 'mensajes'), {
+          tipo: 'sistema',
+          from: 'Sistema CP',
+          fromUid: 'system_cp',
+          toUid: cpPartner.uid,
+          text: `💞 ${senderName} aceptó CP.`,
+          ts: Date.now()
+        });
+      } catch (e) { reportarErrorFirebase(e); }
+    }
+
+    function cerrarCartelitoCp() {
+      cpCartelitoCerradoPorX = true;
+      actualizarVisibilidadCartelitoCp();
+    }
+
+    async function limpiarMensajesPrivados() {
+      if (!cpPairKey) return;
+      const cleanTs = Date.now();
+      cpClearedAfterTs = cleanTs;
+      try {
+        const snap = await getDocs(collection(db, 'sala_privado', cpPairKey, 'mensajes'));
+        if (!snap.empty) {
+          const batch = writeBatch(db);
+          snap.forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+        await setDoc(doc(db, 'sala_cp_meta', cpPairKey), {
+          clearedAfterTs: cleanTs,
+          clearedBy: miUsuario || window.myUsername || 'Usuario',
+          ts: cleanTs
+        }, { merge: true });
+
+        const box = document.getElementById('cpMessages');
+        if (box) {
+          box.innerHTML = '<div class="msg-clear">🧹 Mensajes privados eliminados. Chat privado limpiado.</div>';
+        }
+      } catch (e) {
+        reportarErrorFirebase(e);
+      }
+    }
+
+    function abrirChatPrivadoCon(uid, username, avatar, bio) {
+      const myKey = window.myUserId || miUidCache || miUsuario;
+      const myName = miUsuario || window.myUsername || myKey;
+      const otherKey = uid || username;
+      const otherName = username || uid || 'Usuario';
+
+      const sameUid = otherKey && myKey && String(otherKey) === String(myKey);
+      const sameName = otherName && myName && String(otherName).trim().toLowerCase() === String(myName).trim().toLowerCase();
+
+      if (!otherKey || !myKey || (sameUid && sameName)) {
+        window.addSystemMsg('⚠️ No puedes abrir chat privado contigo mismo.');
+        return;
+      }
+
+      const livePartner = conectadosCache.find(c =>
+        (otherKey && c.uid === otherKey) ||
+        (otherName && (c.user || '').trim().toLowerCase() === String(otherName).trim().toLowerCase())
+      );
+
+      cpPartner = {
+        uid: (livePartner && livePartner.uid) || otherKey,
+        user: (livePartner && livePartner.user) || otherName,
+        avatar: (livePartner && livePartner.avatar) || avatar || buscarAvatarEnSala(otherKey, otherName) || null,
+        bio: (livePartner && livePartner.bio) || bio || ''
+      };
+
+      cpPairKey = resolveCanonicalPairKey(myKey, myName, cpPartner.uid, cpPartner.user);
+      cpAceptado = false;
+      cpCartelitoCerradoPorX = false;
+      actualizarVisibilidadCartelitoCp();
+
+      const nameEl = document.getElementById('cpChatPartnerName');
+      if (nameEl) nameEl.textContent = cpPartner.user;
+      const boxEl = document.getElementById('cpMessages');
+      if (boxEl) boxEl.innerHTML = '<div class="msg-system">Conectando chat privado en tiempo real...</div>';
+
+      if (cpUnsubMsgs) { cpUnsubMsgs(); cpUnsubMsgs = null; }
+      if (cpUnsubMeta) { cpUnsubMeta(); cpUnsubMeta = null; }
+
+      cpUnsubMsgs = onSnapshot(
+        collection(db, 'sala_privado', cpPairKey, 'mensajes'),
+        (snap) => {
+          const box = document.getElementById('cpMessages');
+          if (!box) return;
+          box.innerHTML = '';
+
+          const myNorm = String(myName || '').trim().toLowerCase();
+          const msgsOrdenados = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .filter(m => Number(m.ts || 0) >= cpClearedAfterTs)
+            .sort((a, b) => Number(a.ts || 0) - Number(b.ts || 0))
+            .slice(-100);
+
+          if (msgsOrdenados.length === 0) {
+            box.innerHTML = cpClearedAfterTs > 0
+              ? '<div class="msg-clear">🧹 Mensajes privados eliminados.</div>'
+              : `<div class="msg-system">💬 Sala privada lista con ${window.escapeHtml(cpPartner.user)}. ¡Escribe el primer mensaje!</div>`;
+            return;
+          }
+
+          msgsOrdenados.forEach((m) => {
+            if (m.tipo === 'cartel2000') {
+              const card = document.createElement('div');
+              card.className = 'cp-msg-card-2000';
+              card.innerHTML = `🏆 <strong>CARTELITO CP 2000 PUNTOS</strong> 🏆<br>${window.escapeHtml(m.text)}`;
+              box.appendChild(card);
+              return;
+            }
+            if (m.tipo === 'sistema') {
+              const sys = document.createElement('div');
+              sys.className = 'msg-system';
+              sys.textContent = m.text;
+              box.appendChild(sys);
+              return;
+            }
+            const isMine = (m.fromUid && m.fromUid === myKey) ||
+              (m.from && String(m.from).trim().toLowerCase() === myNorm);
+            const horaStr = window.formatMessageTime(m.ts);
+            const div = document.createElement('div');
+            div.className = 'cp-msg-item' + (isMine ? ' mine' : '');
+            div.innerHTML = `<div style="font-size:11px; font-weight:800; color:#ff4081;">${window.escapeHtml(m.from || 'Usuario')}</div><div>${window.escapeHtml(m.text || '')}</div><div class="msg-time">${window.escapeHtml(horaStr)}</div>`;
+            box.appendChild(div);
+          });
+          box.scrollTop = box.scrollHeight;
+        },
+        reportarErrorFirebase
+      );
+
+      cpUnsubMeta = onSnapshot(doc(db, 'sala_cp_meta', cpPairKey), (snap) => {
+        pintarCpMeta(snap.exists() ? snap.data() : null);
+      }, reportarErrorFirebase);
+
+      getDoc(doc(db, 'sala_cp_meta', cpPairKey))
+        .then((s) => pintarCpMeta(s.exists() ? s.data() : null))
+        .catch(() => {});
+    }
+
+    async function enviarMensajePrivado(text) {
+      if (!cpPairKey || !text || !cpPartner) return;
+      const myKey = window.myUserId || miUidCache || miUsuario;
+      const senderName = miUsuario || window.myUsername;
+      const nowTs = Date.now();
+      const partnerNormName = String(cpPartner.user || '').trim().toLowerCase();
+
+      try {
+        await addDoc(collection(db, 'sala_privado', cpPairKey, 'mensajes'), {
+          from: senderName,
+          fromUid: myKey,
+          toUid: cpPartner.uid,
+          toUser: cpPartner.user,
+          text,
+          pts: CP_POINTS_PER_MSG,
+          ts: nowTs
+        });
+
+        const avisoPayload = {
+          from: senderName,
+          fromUid: myKey,
+          avatar: miAvatarCache || window.myAvatarUrl || null,
+          bio: miBioCache || window.myBio || '',
+          text,
+          ts: nowTs
+        };
+
+        if (cpPartner.uid) {
+          addDoc(collection(db, 'sala_inbox_privado', String(cpPartner.uid), 'avisos'), avisoPayload).catch(() => {});
+        }
+        if (partnerNormName && 'name_' + partnerNormName !== String(cpPartner.uid)) {
+          addDoc(collection(db, 'sala_inbox_privado', 'name_' + partnerNormName, 'avisos'), avisoPayload).catch(() => {});
+        }
+
+        const metaRef = doc(db, 'sala_cp_meta', cpPairKey);
+        await setDoc(metaRef, { count: increment(CP_POINTS_PER_MSG), ts: nowTs }, { merge: true });
+        const s = await getDoc(metaRef);
+        const metaData = s.exists() ? s.data() : {};
+        const c = metaData.count || 0;
+
+        if (c >= CP_UNIDOS_POINTS && !metaData.unidos) {
+          await setDoc(metaRef, { unidos: true, unidosAt: Date.now() }, { merge: true });
+          await registrarEventoSala(`💞 ¡CP UNIDOS! ${senderName} y ${cpPartner.user} llegaron a ${CP_UNIDOS_POINTS} puntos privados.`);
+          window.addSystemMsg(`💞 ¡CP UNIDOS (${CP_UNIDOS_POINTS} pts)! El cartelito se unió en ambos perfiles.`);
+        }
+
+        if (c >= CP_MAX_POINTS && !metaData.milestone2000) {
+          await setDoc(metaRef, { milestone2000: true, milestone2000At: Date.now() }, { merge: true });
+          const cartelTexto = `¡Felicidades ${cpPartner.user}! ${senderName} y tú alcanzaron ${CP_MAX_POINTS} puntos privados juntos ✨💖`;
+          await addDoc(collection(db, 'sala_privado', cpPairKey, 'mensajes'), {
+            tipo: 'cartel2000',
+            from: 'Sistema CP',
+            fromUid: 'system_cp',
+            toUid: cpPartner.uid,
+            text: cartelTexto,
+            ts: Date.now() + 1
+          });
+          await registrarEventoSala(`🏆 ¡HITO ${CP_MAX_POINTS} PTS CP! ${senderName} y ${cpPartner.user} enviaron su cartelito especial de ${CP_MAX_POINTS} puntos privados.`);
+          window.addSystemMsg(`🏆 ¡Llegaron a ${CP_MAX_POINTS} puntos privados! Se envió el cartelito especial para el otro usuario.`);
+        }
+      } catch (e) { reportarErrorFirebase(e); }
+    }
+
+    function cerrarChatPrivado() {
+      if (cpUnsubMsgs) { cpUnsubMsgs(); cpUnsubMsgs = null; }
+      if (cpUnsubMeta) { cpUnsubMeta(); cpUnsubMeta = null; }
+      cpPartner = null;
+      cpPairKey = null;
+    }
+
+    function infoCon(uid, username, cb) {
+      const myKey = window.myUserId || miUidCache || miUsuario;
+      const myName = miUsuario || window.myUsername || myKey;
+      const otherKey = uid;
+      const otherName = username || uid;
+      if (!myKey || (!otherKey && !otherName)) { cb(null); return; }
+      const key = resolveCanonicalPairKey(myKey, myName, otherKey, otherName);
+      getDoc(doc(db, 'sala_cp_meta', key))
+        .then((s) => cb(s.exists() ? s.data() : null))
+        .catch(() => cb(null));
+    }
+
+    async function estadoPropioCp(cb) {
+      const myKey = window.myUserId || miUidCache || miUsuario;
+      const myName = miUsuario || window.myUsername || myKey;
+      const myNorm = String(myName || '').trim().toLowerCase();
+      if (!myKey && !myNorm) { cb(null); return; }
+
+      try {
+        const snap = await getDocs(collection(db, 'sala_cp_meta'));
+        let best = null;
+        snap.forEach((d) => {
+          const data = d.data();
+          const joined = !!(data.unidos || (data.count || 0) >= CP_UNIDOS_POINTS);
+          if (!joined) return;
+          const idMatch = d.id.includes(`_${myKey}`) || d.id.includes(`${myKey}_`);
+          const nameMatch = myNorm && (d.id.includes(`_${myNorm}`) || d.id.includes(`${myNorm}_`));
+          if (idMatch || nameMatch) {
+            if (!best || (data.count || 0) > (best.count || 0)) {
+              const other = conectadosCache.find(c =>
+                (c.uid && c.uid !== myKey && d.id.includes(String(c.uid).toLowerCase())) ||
+                (c.user && String(c.user).trim().toLowerCase() !== myNorm && d.id.includes(String(c.user).trim().toLowerCase()))
+              );
+              best = {
+                ...data,
+                unidos: true,
+                partnerUid: other ? other.uid : '',
+                partnerName: other ? other.user : ''
+              };
+            }
+          }
+        });
+        cb(best);
+      } catch (e) {
+        cb(null);
+      }
+    }
+
+    window.CP = {
+      abrir: abrirChatPrivadoCon,
+      enviar: enviarMensajePrivado,
+      cerrar: cerrarChatPrivado,
+      aceptar: aceptarCpPareja,
+      cerrarCartelito: cerrarCartelitoCp,
+      limpiarMensajes: limpiarMensajesPrivados,
+      estadoPropio: estadoPropioCp,
+      infoCon,
+      esUnidosCon: (uid) => cpUnidos && !!cpPartner && cpPartner.uid === (uid || ''),
+      unidosConPartner: () => cpUnidos && !!cpPartner,
+      esChatActualCon: (uid, username) => {
+        if (!cpPartner) return false;
+        const normIn = String(username || '').trim().toLowerCase();
+        const normPartner = String(cpPartner.user || '').trim().toLowerCase();
+        return (uid && cpPartner.uid === uid) || (normIn && normPartner && normIn === normPartner);
+      }
+    };
+
+    window.FB = {
+      enviarMensaje, enviarImagen, enviarAudio, registrarEntrada, registrarSalida, limpiarChat, conectar, actualizarPerfil,
+      salirDeSala, actualizarAsientos, vaciarAsientos, listaConectados, subirYTransmitirMusica, detenerMusicaSala,
+      actualizarReproductorEstado, actualizarEscribiendo, actualizarFondoSala, actualizarVideoSala,
+      expulsarUsuario
+    };
+  </script>
+</body>
+</html>
